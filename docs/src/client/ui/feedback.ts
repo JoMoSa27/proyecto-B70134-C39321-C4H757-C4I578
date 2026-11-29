@@ -9,6 +9,45 @@
 
 import type { GameEvent, GameState } from '../../core/types.ts';
 
+/** Tiempo mínimo entre mensajes iguales para un mismo jugador (segundos). */
+const MESSAGE_COOLDOWN = 1.5;
+
+/** Último segundo en que se mostró cada mensaje. */
+const lastMessageAt = new Map<string, number>();
+
+/**
+ * Agrega un mensaje al contenedor si no se mostró recientemente.
+ * @param feed Lista donde se muestran los mensajes.
+ * @param key Identificador del mensaje y jugador.
+ * @param message Texto que se mostrará.
+ * @param elapsed Tiempo actual de simulación.
+ */
+function showFeedbackMessage(
+  feed: HTMLUListElement,
+  key: string,
+  message: string,
+  elapsed: number
+): void {
+  const lastTime = lastMessageAt.get(key);
+
+  // Evitar repetir el mismo mensaje durante 1.5 segundos.
+  if (lastTime !== undefined && elapsed - lastTime < MESSAGE_COOLDOWN) {
+    return;
+  }
+
+  lastMessageAt.set(key, elapsed);
+
+  const listItem = document.createElement('li');
+  listItem.textContent = message;
+
+  feed.appendChild(listItem);
+
+  // Conservar solamente los últimos tres mensajes.
+  while (feed.children.length > 3) {
+    feed.removeChild(feed.firstElementChild!);
+  }
+}
+
 /**
  * Muestra las últimas cinco eliminaciones en el feed.
  * @param events Eventos ocurridos desde el último cuadro.
@@ -58,4 +97,92 @@ export function handleGameEvents(events: readonly GameEvent[], state: GameState)
       feed.removeChild(feed.lastElementChild!);
     }
   }
+
+  const messageFeed = document.querySelector<HTMLUListElement>(
+    '.lista-mensajes'
+  );
+  if (!messageFeed) {
+    return;
+  }
+
+  // Reiniciar el control de mensajes cuando comienza una partida nueva.
+  if (events.some(event => event.type === 'match-started')) {
+    lastMessageAt.clear();
+  }
+
+  for (const event of events) {
+    let message = '';
+    let key = '';
+
+    // Eventos relacionados con un jugador específico.
+    if (
+      event.type === 'pickup' ||
+      event.type === 'inventory-full' ||
+      event.type === 'out-of-ammo' ||
+      event.type === 'item-not-usable'
+    ) {
+      const player = state.players.find(
+        currentPlayer => currentPlayer.id === event.playerId
+      );
+      if (!player) {
+        continue;
+      }
+
+      key = `${player.id}:${event.type}`;
+
+      switch (event.type) {
+        case 'pickup':
+          message = `${player.name} recogió ${event.itemId}`;
+          break;
+
+        case 'inventory-full':
+          message = `${player.name}: inventario lleno`;
+          break;
+
+        case 'out-of-ammo':
+          message = `${player.name}: sin munición`;
+          break;
+
+        case 'item-not-usable':
+          message = `${player.name}: no puedes usar ese objeto`;
+          break;
+      }
+    }
+
+    // Anuncio de la zona: es un evento global.
+    else if (event.type === 'zone-announced') {
+      message = `¡La zona se ha anunciado! Próxima fase: ${event.nextPhase}`;
+      key = `global:${event.type}:${event.nextPhase}`;
+    }
+
+    // Cambio de cazador: también es un evento global.
+    else if (event.type === 'hunter-changed') {
+      if (event.hunterId === null) {
+        message = 'El cazador ya no está asignado';
+      } else {
+        const hunter = state.players.find(
+          player => player.id === event.hunterId
+        );
+
+        if (!hunter) {
+          continue;
+        }
+
+        message = `¡${hunter.name} es el nuevo cazador!`;
+      }
+
+      key = `global:${event.type}:${event.hunterId}`;
+    }
+
+    // Mostrar el mensaje si corresponde.
+    if (message !== '') {
+      showFeedbackMessage(
+        messageFeed,
+        key,
+        message,
+        state.elapsed
+      );
+    }
+  }
 }
+
