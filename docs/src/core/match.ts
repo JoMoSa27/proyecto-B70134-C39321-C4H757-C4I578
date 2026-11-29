@@ -95,16 +95,34 @@ function creditElimination(state: GameState, target: Player, killerId: PlayerId 
 
 /**
  * Último paso de cada tick: asigna puestos a los eliminados de este tick y
- * termina la partida si queda uno o ninguno con vida (Regla 5).
+ * termina la partida si queda uno o ninguno con vida (Regla 5). En la
+ * práctica hay un solo jugador: termina únicamente cuando muere.
  * @param state Estado de la partida.
  */
 export function updateMatchEnd(state: GameState): void {
   const survivors = getAlivePlayers(state);
   assignPlacements(state, survivors.length);
-  if (survivors.length > 1) {
+  if (state.mode === 'practice') {
+    if (survivors.length === 0) {
+      finishPractice(state);
+    }
     return;
   }
-  finishMatch(state, survivors[0] ?? null);
+  if (survivors.length <= 1) {
+    finishMatch(state, survivors[0] ?? null);
+  }
+}
+
+/**
+ * Cierra una práctica: no hay ganador ni empate.
+ * @param state Estado de la partida.
+ */
+function finishPractice(state: GameState): void {
+  state.status = 'finished';
+  state.winnerId = null;
+  state.isDraw = false;
+  state.results = buildResults(state);
+  emitEvent(state, { type: 'match-ended', winnerId: null, isDraw: false });
 }
 
 /**

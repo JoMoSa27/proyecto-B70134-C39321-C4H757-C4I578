@@ -43,10 +43,16 @@ export type MatchStatus = 'waiting' | 'running' | 'finished';
 export type PlayerStatus = 'alive' | 'eliminated';
 
 /**
- * Quién controla al jugador. En la Entrega 05 solo existen los dos jugadores
- * locales; 'remote' y 'bot' quedan reservados para la Entrega 06.
+ * Quién controla al jugador: los 2 jugadores locales del mismo teclado.
+ * 'remote' y 'bot' quedan reservados para la Entrega 06.
  */
 export type ControllerId = 'local-1' | 'local-2' | 'remote' | 'bot';
+
+/**
+ * Modo de juego elegido en el inicio. En 'practice' hay un solo jugador y la
+ * partida solo termina si muere; 'online' llega en la Entrega 06.
+ */
+export type GameMode = 'practice' | 'local' | 'online';
 
 /** Objetos que existen en el juego. */
 export type ItemId =
@@ -373,6 +379,7 @@ export interface ParticipantSetup {
 
 /** Configuración con la que arranca una partida (viene del lobby). */
 export interface MatchSetup {
+  mode: GameMode;
   participants: ParticipantSetup[];
 }
 
@@ -399,6 +406,7 @@ export interface MatchResults {
  * verdad. Lo que se ve en pantalla se deriva de aquí, nunca al revés.
  */
 export interface GameState {
+  mode: GameMode;
   status: MatchStatus;
   /** Ticks de simulación transcurridos desde el inicio. */
   tick: number;
@@ -422,7 +430,10 @@ export interface GameState {
   hunterId: PlayerId | null;
   /** Eventos ocurridos en el último tick. */
   events: GameEvent[];
-  /** Ganador; null mientras se juega o si hubo empate. */
+  /**
+   * Ganador; null mientras se juega, si hubo empate o si terminó una
+   * práctica (en ese caso isDraw es falso).
+   */
   winnerId: PlayerId | null;
   isDraw: boolean;
   /** Tabla final; null hasta que la partida termina. */

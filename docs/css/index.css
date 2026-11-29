@@ -130,6 +130,30 @@ body.pagina-inicio {
     box-shadow: 0 2px 0 #9b4811;
 }
 
+/* Botones de modo de juego dentro del formulario de inicio */
+.modos-juego {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.modos-juego .boton-jugar {
+    margin-top: 0;
+}
+
+/* El modo en línea llega en la Entrega 06: se ve, pero no se puede usar */
+.boton-jugar:disabled {
+    color: var(--text);
+    background: var(--other-text);
+    border-color: var(--other-text);
+    box-shadow: none;
+    cursor: not-allowed;
+    transform: none;
+}
+
 .boton-jugar:focus-visible {
     outline: 3px solid var(--text);
     outline-offset: 4px;

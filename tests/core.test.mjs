@@ -30,7 +30,7 @@ const IDLE = { moveX: 0, moveY: 0, aimAngle: null, use: false, selectSlot: null,
  */
 function runningMatch(count = 2) {
   const participants = Array.from({ length: count }, (_, index) => ({ name: `J${index + 1}`, controller: 'local-1' }));
-  const state = createInitialState({ participants }, () => 0.999, TEST_MAP);
+  const state = createInitialState({ mode: 'local', participants }, () => 0.999, TEST_MAP);
   state.players.forEach((player, index) => Object.assign(player, TEST_MAP.spawnPoints[index]));
   startMatch(state);
   return state;
@@ -51,7 +51,7 @@ function run(state, ticks, inputsById = {}) {
 
 describe('estado y fin de partida', () => {
   it('empieza en espera, con pistola y vida completa', () => {
-    const state = createInitialState({ participants: [{ name: 'A', controller: 'local-1' }, { name: 'B', controller: 'local-2' }] });
+    const state = createInitialState({ mode: 'local', participants: [{ name: 'A', controller: 'local-1' }, { name: 'B', controller: 'local-2' }] });
     assert.equal(state.status, 'waiting');
     assert.equal(state.players[0].inventory[0].itemId, 'pistol');
     assert.equal(state.players[0].health, 100);
@@ -78,6 +78,25 @@ describe('estado y fin de partida', () => {
     run(state, 1);
     assert.equal(state.isDraw, true);
     assert.equal(state.winnerId, null);
+  });
+});
+
+describe('modo práctica', () => {
+  it('con un solo jugador la partida sigue y termina solo cuando muere', () => {
+    const state = createInitialState({ mode: 'practice', participants: [{ name: 'Ana', controller: 'local-1' }] }, () => 0.999, TEST_MAP);
+    startMatch(state);
+    run(state, 30);
+    assert.equal(state.status, 'running');
+    applyDamage(state, state.players[0], 100, null, 'zone');
+    run(state, 1);
+    assert.equal(state.status, 'finished');
+    assert.equal(state.winnerId, null);
+    assert.equal(state.isDraw, false);
+    assert.equal(state.results.rows[0].placement, 1);
+  });
+
+  it('fuera de la práctica se necesitan al menos 2 jugadores', () => {
+    assert.throws(() => createInitialState({ mode: 'local', participants: [{ name: 'Ana', controller: 'local-1' }] }));
   });
 });
 

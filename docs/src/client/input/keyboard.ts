@@ -10,7 +10,7 @@
  * español o en inglés. Cada jugador solo reacciona a sus propias teclas.
  */
 
-import type { Axis, PlayerId, PlayerInput } from '../../core/types.ts';
+import type { Axis, ControllerId, PlayerId, PlayerInput } from '../../core/types.ts';
 import type { InputSource } from './inputSource.ts';
 
 /** Teclas de un jugador (valores de KeyboardEvent.code). */
@@ -46,6 +46,18 @@ export const PLAYER_ONE_KEYS: KeyBindings = {
 export const PLAYER_TWO_KEYS: KeyBindings = {
   up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
   use: 'Enter', nextSlot: 'ShiftRight', drop: 'Slash',
+};
+
+/** Teclas de cada jugador local. */
+export const KEYS_BY_CONTROLLER: Readonly<Partial<Record<ControllerId, KeyBindings>>> = {
+  'local-1': PLAYER_ONE_KEYS,
+  'local-2': PLAYER_TWO_KEYS,
+};
+
+/** Resumen de teclas de cada jugador local, para mostrarlo en el lobby. */
+export const KEY_HINTS: Readonly<Partial<Record<ControllerId, string>>> = {
+  'local-1': 'WASD · Espacio · Q · E',
+  'local-2': 'Flechas · Enter · Shift der. · -',
 };
 
 /**

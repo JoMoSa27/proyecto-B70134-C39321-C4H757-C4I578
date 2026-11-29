@@ -42,6 +42,7 @@ export function createInitialState(
   );
 
   return {
+    mode: setup.mode,
     status: 'waiting',
     tick: 0,
     elapsed: 0,
@@ -88,14 +89,16 @@ export function createEntityId(state: GameState, prefix: string): EntityId {
 }
 
 /**
- * Revisa que la configuración permita jugar.
+ * Revisa que la configuración permita jugar. La práctica es de un jugador;
+ * los demás modos necesitan al menos MIN_PLAYERS.
  * @param setup Configuración del lobby.
  * @param map Mapa con sus puntos de aparición.
  */
 function validateSetup(setup: MatchSetup, map: GameMap): void {
   const count = setup.participants.length;
-  if (count < MIN_PLAYERS || count > MAX_PLAYERS || count > map.spawnPoints.length) {
-    throw new Error(`Una partida necesita entre ${MIN_PLAYERS} y ${MAX_PLAYERS} jugadores; llegaron ${count}.`);
+  const minimum = setup.mode === 'practice' ? 1 : MIN_PLAYERS;
+  if (count < minimum || count > MAX_PLAYERS || count > map.spawnPoints.length) {
+    throw new Error(`Esta partida necesita entre ${minimum} y ${MAX_PLAYERS} jugadores; llegaron ${count}.`);
   }
 }
 
