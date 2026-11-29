@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { renderMinimap } from '../docs/src/client/rendering/minimap.ts';
 import { PLAYER_RADIUS, PLAYER_SPEED, TICK_DURATION, ZONE_ANNOUNCE_TIME } from '../docs/src/core/config.ts';
 import { createSlot } from '../docs/src/core/items.ts';
 import { applyDamage } from '../docs/src/core/match.ts';
@@ -438,5 +439,147 @@ describe('marca del cazador', () => {
     applyDamage(state, a, 1000, null, 'zone');
     updateHunterMark(state);
     assert.equal(state.hunterId, null);
+  });
+});
+
+describe('botiquín', () => {
+  /**
+   * Deja a un jugador con un botiquín en la ranura activa y la vida indicada.
+   * @param health Vida del jugador.
+   * @returns Estado y jugador listos para usar el botiquín.
+   */
+  function withMedkit(health) {
+    const state = runningMatch();
+    const player = state.players[0];
+    player.inventory[0] = createSlot('medkit');
+    player.health = health;
+    return { state, player };
+  }
+
+  it('cura 40 de vida, se gasta y deja al jugador ocupado 2 s', () => {
+    const { state, player } = withMedkit(50);
+    run(state, 1, { [player.id]: { use: true } });
+    assert.equal(player.health, 90);
+    assert.equal(player.inventory[0], null);
+    assert.equal(player.useCooldown, 2);
+    assert.ok(state.events.some((event) => event.type === 'heal' && event.amount === 40));
+  });
+
+  it('no pasa de la vida máxima', () => {
+    const { state, player } = withMedkit(80);
+    run(state, 1, { [player.id]: { use: true } });
+    assert.equal(player.health, 100);
+    assert.ok(state.events.some((event) => event.type === 'heal' && event.amount === 20));
+  });
+
+  it('con la vida llena no se gasta, avisa y no repite el aviso en cada tick', () => {
+    const { state, player } = withMedkit(100);
+    run(state, 1, { [player.id]: { use: true } });
+    assert.equal(player.inventory[0].itemId, 'medkit');
+    assert.equal(player.health, 100);
+    assert.equal(player.useCooldown, 0.5);
+    assert.ok(state.events.some((event) => event.type === 'item-not-usable' && event.itemId === 'medkit'));
+    run(state, 1, { [player.id]: { use: true } });
+    assert.ok(!state.events.some((event) => event.type === 'item-not-usable'));
+  });
+
+  it('no se puede usar otro objeto mientras dura la cura', () => {
+    const { state, player } = withMedkit(50);
+    player.inventory[1] = createSlot('pistol');
+    run(state, 1, { [player.id]: { use: true } });
+    player.activeSlot = 1;
+    run(state, 10, { [player.id]: { use: true } });
+    assert.equal(state.projectiles.length, 0);
+    assert.equal(player.inventory[1].ammo, 9);
+  });
+});
+
+describe('balance de armas', () => {
+  it('con la pistola sola se puede eliminar a un rival antes de quedarse sin munición', () => {
+    const state = runningMatch();
+    const [shooter, target] = state.players;
+    shooter.aimAngle = 0;
+    run(state, 120, { [shooter.id]: { use: true, aimAngle: 0 } });
+    assert.equal(target.status, 'eliminated');
+    assert.ok(shooter.inventory[0].ammo > 0);
+  });
+});
+
+/**
+ * Crea un contexto 2D falso que solo anota las llamadas de dibujo.
+ * @returns Contexto simulado y la lista de llamadas hechas.
+ */
+function recordingContext() {
+  const calls = [];
+  const context = new Proxy({ canvas: { width: 200, height: 200 } }, {
+    get: (target, name) => (name in target ? target[name] : (...args) => { calls.push({ name, args }); }),
+    set: () => true,
+  });
+  return { context, calls };
+}
+
+describe('minimapa', () => {
+  const FACTOR = 200 / 3000;
+
+  /**
+   * Busca las llamadas de un tipo de dibujo.
+   * @param calls Llamadas anotadas.
+   * @param name Nombre del método de dibujo.
+   * @returns Los argumentos de cada llamada con ese nombre.
+   */
+  const callsOf = (calls, name) => calls.filter((call) => call.name === name).map((call) => call.args);
+
+  it('dibuja siempre las 6 armerías, también las que están inactivas', () => {
+    const state = bigMatch(2);
+    state.armories[0].available = false;
+    const { context, calls } = recordingContext();
+    renderMinimap(context, state);
+    for (const armory of state.armories) {
+      const drawn = callsOf(calls, 'fillRect').some(
+        ([x, y]) => Math.abs(x + 2.5 - armory.position.x * FACTOR) < 0.01 && Math.abs(y + 2.5 - armory.position.y * FACTOR) < 0.01,
+      );
+      assert.ok(drawn, `falta la armería en (${armory.position.x}, ${armory.position.y})`);
+    }
+  });
+
+  it('dibuja la zona actual y la siguiente solo cuando fue anunciada', () => {
+    const state = bigMatch(2);
+    const { context, calls } = recordingContext();
+    renderMinimap(context, state);
+    const radii = (list) => callsOf(list, 'arc').map(([, , radius]) => Math.round(radius * 100) / 100);
+    assert.ok(radii(calls).includes(Math.round(state.zone.radius * FACTOR * 100) / 100));
+    assert.ok(!radii(calls).includes(40));
+
+    state.zone.nextCenter = { x: 1500, y: 1500 };
+    state.zone.nextRadius = 600;
+    const announced = recordingContext();
+    renderMinimap(announced.context, state);
+    assert.ok(radii(announced.calls).includes(40));
+  });
+
+  it('marca al cazador aunque no sea un jugador local, y no marca a nadie sin cazador', () => {
+    const state = bigMatch(2);
+    state.players[1].controller = 'remote';
+    const hunterRings = (calls) => callsOf(calls, 'arc').filter(([, , radius]) => radius === 8);
+
+    const none = recordingContext();
+    renderMinimap(none.context, state);
+    assert.equal(hunterRings(none.calls).length, 0);
+
+    state.hunterId = state.players[1].id;
+    const marked = recordingContext();
+    renderMinimap(marked.context, state);
+    const [ring] = hunterRings(marked.calls);
+    assert.ok(ring);
+    assert.ok(Math.abs(ring[0] - state.players[1].x * FACTOR) < 0.01);
+    assert.ok(Math.abs(ring[1] - state.players[1].y * FACTOR) < 0.01);
+  });
+
+  it('solo lee el estado: no lo modifica', () => {
+    const state = bigMatch(2);
+    state.hunterId = state.players[0].id;
+    const before = JSON.stringify(state);
+    renderMinimap(recordingContext().context, state);
+    assert.equal(JSON.stringify(state), before);
   });
 });
