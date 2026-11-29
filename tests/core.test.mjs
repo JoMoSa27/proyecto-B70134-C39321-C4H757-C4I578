@@ -264,3 +264,40 @@ describe('recogida de objetos', () => {
     assert.equal(other.inventory[1].itemId, 'medkit');
   });
 });
+
+describe('soltar objetos', () => {
+  it('deja en el piso el objeto activo y vacía la ranura', () => {
+    const state = runningMatch();
+    const player = state.players[0];
+    run(state, 1, { [player.id]: { drop: true } });
+    assert.equal(player.inventory[0], null);
+    assert.equal(state.groundItems.length, 1);
+    assert.equal(state.groundItems[0].slot.itemId, 'pistol');
+    assert.equal(state.groundItems[0].droppedBy, player.id);
+    assert.deepEqual(state.groundItems[0].position, { x: player.x, y: player.y });
+    assert.ok(state.events.some((event) => event.type === 'item-dropped' && event.itemId === 'pistol'));
+  });
+
+  it('con la ranura activa vacía no suelta nada', () => {
+    const state = runningMatch();
+    const player = state.players[0];
+    player.activeSlot = 1;
+    run(state, 1, { [player.id]: { drop: true } });
+    assert.equal(state.groundItems.length, 0);
+    assert.ok(!state.events.some((event) => event.type === 'item-dropped'));
+  });
+
+  it('el arma soltada guarda su munición y otro la puede recoger', () => {
+    const state = runningMatch();
+    const [owner, other] = state.players;
+    owner.inventory[1] = { ...createSlot('rifle'), ammo: 7 };
+    owner.activeSlot = 1;
+    run(state, 1, { [owner.id]: { drop: true } });
+    other.x = owner.x;
+    other.y = owner.y;
+    run(state, 1);
+    assert.equal(state.groundItems.length, 0);
+    assert.equal(other.inventory[1].itemId, 'rifle');
+    assert.equal(other.inventory[1].ammo, 7);
+  });
+});

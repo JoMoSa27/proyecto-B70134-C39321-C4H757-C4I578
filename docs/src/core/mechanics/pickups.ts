@@ -27,6 +27,7 @@ import { emitEvent } from '../events.ts';
 import { distance } from '../geometry.ts';
 import { createSlot, getItem, isGrenade, isWeapon } from '../items.ts';
 import { findPlayer, getAlivePlayers } from '../queries.ts';
+import { createEntityId } from '../state.ts';
 import type {
   GameState,
   GroundItem,
@@ -39,11 +40,37 @@ import type {
 
 /**
  * Suelta al piso el objeto activo de quien lo pida.
- * @param _state Estado de la partida.
- * @param _inputs Entrada de cada jugador en este tick.
+ * @param state Estado de la partida.
+ * @param inputs Entrada de cada jugador en este tick.
  */
-export function updateDrops(_state: GameState, _inputs: PlayerInputs): void {
-  // TODO(Jean): ver "Jean, tarea 2" en ARQUITECTURA.md.
+export function updateDrops(state: GameState, inputs: PlayerInputs): void {
+  for (const player of getAlivePlayers(state)) {
+    if (inputs.get(player.id)?.drop) {
+      dropActiveItem(state, player);
+    }
+  }
+}
+
+/**
+ * Deja en el piso lo que el jugador tiene en la mano.
+ * @param state Estado de la partida.
+ * @param player Jugador que suelta el objeto.
+ */
+function dropActiveItem(state: GameState, player: Player): void {
+  const slot = player.inventory[player.activeSlot];
+  if (slot === null) {
+    return;
+  }
+
+  // Queda donde está parado, y él no lo vuelve a tomar hasta alejarse.
+  state.groundItems.push({
+    id: createEntityId(state, 'objeto'),
+    position: { x: player.x, y: player.y },
+    slot: { ...slot },
+    droppedBy: player.id,
+  });
+  player.inventory[player.activeSlot] = null;
+  emitEvent(state, { type: 'item-dropped', playerId: player.id, itemId: slot.itemId });
 }
 
 /**
