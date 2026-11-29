@@ -256,6 +256,37 @@ body.pagina-juego {
   animation: damage-flash 200ms ease-out;
 }
 
+/* Overlay de eliminado sobre la vista correspondiente. */
+.overlay-eliminado {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+
+  --panel: rgb(20 26 12 / 90%);
+  --texto-suave: rgb(232 228 208 / 80%);
+}
+
+.overlay-eliminado-vista {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 16px;
+  overflow: auto;
+  background: rgb(0 0 0 / 35%);
+  pointer-events: auto;
+}
+
+.overlay-eliminado-vista .tarjeta-eliminado {
+  position: relative;
+  grid-area: auto;
+  box-sizing: border-box;
+  width: min(100%, 380px);
+  max-height: 100%;
+  overflow-y: auto;
+}
+
 @keyframes damage-flash {
   0% {
     background-color: rgb(255 0 0 / 35%);
