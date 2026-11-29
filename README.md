@@ -18,9 +18,17 @@ El juego parte del género *battle royale* en dos dimensiones, pero introduce mo
 
 Las reglas se describen con el nivel de precisión necesario para ser implementadas sin ambigüedad. Los valores numéricos indicados son iniciales y quedarán sujetos a ajuste durante el desarrollo.
 
+### Modos de juego
+
+| Modo | Cómo se juega |
+|---|---|
+| **Práctica** | Un solo jugador en el mapa para probar armas, objetos y la zona. No hay ganador: la práctica termina cuando el jugador cae. |
+| **Local** | Dos jugadores en el mismo teclado, con pantalla dividida. Se aplican todas las reglas. |
+| **Online** | Próximamente (Entrega 06). En el inicio aparece deshabilitado. |
+
 ### Controles
 
-La partida local se juega entre dos personas en el mismo teclado, con pantalla dividida. No se usa el ratón: cada jugador apunta hacia donde se mueve.
+En el modo local juegan dos personas en el mismo teclado; en práctica se usan las teclas del jugador 1. No se usa el ratón: cada jugador apunta hacia donde se mueve.
 
 | Acción | Jugador 1 | Jugador 2 |
 |---|---|---|
@@ -38,6 +46,8 @@ Mientras el jugador mantiene pulsada una tecla de dirección (W, A, S, D para el
 ### Regla 2 — Apuntado y disparo
 
 El jugador apunta en la dirección en la que se mueve; al quedarse quieto conserva el último ángulo. Dispara mientras mantiene la tecla de usar con un arma en la ranura activa. El disparo se produce únicamente si el arma tiene munición disponible y si ha transcurrido su intervalo de cadencia desde el disparo anterior. Al dispararse, se genera un **proyectil** con posición inicial en el jugador, dirección hacia donde apunta y velocidad propia del arma. El proyectil avanza en cada tick hasta impactar o agotar su alcance máximo. La escopeta lanza varios proyectiles en abanico y el cuchillo solo alcanza a corta distancia y no usa munición.
+
+Como con el teclado solo hay 8 direcciones, el disparo tiene una **asistencia leve de puntería**: si un rival visible está a menos de unos 14° de donde se apunta y dentro del alcance del arma, el proyectil sale hacia él.
 
 **Efecto sobre el estado:** reduce en 1 la munición del arma, crea una entidad proyectil, reinicia el temporizador de cadencia y actualiza el ángulo de apuntado del jugador.
 
@@ -106,6 +116,8 @@ Cada jugador tiene 4 ranuras libres: cualquier objeto puede ir en cualquier ranu
 - **Arma:** dispara (Regla 2).
 - **Botiquín:** recupera 40 puntos de vida, sin pasar de 100, y deja al jugador ocupado 2 segundos. No se gasta si la vida ya está completa.
 - **Granada:** se lanza hacia donde apunta el jugador. La explosiva daña más cuanto más cerca del centro; la de humo crea una nube que oculta a quien está dentro durante 8 segundos.
+
+La munición no se recarga con una tecla. Cada arma trae una cantidad fija al recogerla (pistola 9, rifle 30, escopeta 6); cuando se acaba, solo se rellena recogiendo esa misma arma otra vez, en una armería o del piso.
 
 El jugador puede soltar el objeto de la ranura activa. El objeto queda en el piso con su munición o su cantidad, y cualquier otro jugador lo puede recoger al pasar encima. Quien lo soltó no lo vuelve a recoger hasta alejarse de él.
 
