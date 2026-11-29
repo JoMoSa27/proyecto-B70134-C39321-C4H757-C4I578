@@ -7,7 +7,8 @@ import { isInSmoke } from '../../core/queries.ts';
 import type {
   GameState,
   Player,
-  ItemId
+  ItemId,
+  Obstacle
 } from '../../core/types.ts';
 
 import {
@@ -17,15 +18,26 @@ import {
   type Viewport
 } from './camera.ts';
 
+const soldierSprite: HTMLImageElement = new Image();
+soldierSprite.onerror = () => {
+  console.error('Error al cargar el soldado');
+};
+soldierSprite.src = 'assets/sprites/soldier1_gun.png';
+
 const COLORS = {
-  ground: '#4A5D23',
+  ground: '#526B35',
+  groundDark: '#354B28',
+  groundLight: '#71884B',
+  grass: '#84985A',
   outside: '#141A0C',
-  obstacle: '#1A2312',
+  obstacle: '#65472E',
+  obstacleLight: '#9A7145',
+  obstacleDark: '#382C20',
+  metal: '#68736C',
+  stone: '#77796A',
   zone: '#E8E4D0',
   nextZone: '#E8751A',
-  armory: '#B8A25C',
-  supply: '#A8C45A',
-  projectile: '#E8E4D0',
+  projectile: '#FFF0B0',
   player: ['#E8751A', '#9CAF88'],
   eliminated: '#5C5F55',
   divider: '#141A0C',
@@ -86,21 +98,13 @@ function drawWorld(
   viewer: Player
 ): void {
 
-  // Fondo.
-  context.fillStyle = COLORS.ground;
-  context.fillRect(0, 0, state.map.width, state.map.height);
+  drawBackground(context, state);
 
   // Zona y obstáculos.
   drawZone(context, state);
 
-  context.fillStyle = COLORS.obstacle;
   state.map.obstacles.forEach((obstacle) => {
-    context.fillRect(
-      obstacle.x,
-      obstacle.y,
-      obstacle.width,
-      obstacle.height
-    );
+    drawObstacle(context, obstacle);
   });
 
   // Armerías, suministros y objetos del suelo.
@@ -177,84 +181,86 @@ function drawPlayer(
   index: number,
   hunterId: string | null
 ): void {
+  if (player.status !== 'alive') {
+    return;
+  }
 
-  const alive = player.status === 'alive';
-  const color = alive
-    ? COLORS.player[index % COLORS.player.length]
-    : COLORS.eliminated;
+  const size = PLAYER_RADIUS * 2;
 
   context.save();
 
-  // Cuerpo del jugador.
-  drawCircle(context, player.x, player.y, PLAYER_RADIUS, color);
+  context.translate(player.x, player.y);
+  context.rotate(player.aimAngle);
 
-  // Dirección hacia donde apunta.
-  context.strokeStyle = COLORS.zone;
-  context.lineWidth = 3;
-  context.beginPath();
-  context.moveTo(player.x, player.y);
-  context.lineTo(
-    player.x + Math.cos(player.aimAngle) * PLAYER_RADIUS * 1.6,
-    player.y + Math.sin(player.aimAngle) * PLAYER_RADIUS * 1.6
-  );
-  context.stroke();
-
-  // Nombre del jugador.
-  context.font = 'bold 13px sans-serif';
-  context.textAlign = 'center';
-  context.textBaseline = 'middle';
-
-  const labelY = player.y - PLAYER_RADIUS - 25;
-
-  const nameWidth = context.measureText(player.name).width + 10;
-
-  context.fillStyle = 'rgb(20 26 12 / 85%)';
-  context.fillRect(
-    player.x - nameWidth / 2,
-    labelY - 8,
-    nameWidth,
-    17
-  );
-
-  context.fillStyle = '#FFFFFF';
-  context.fillText(player.name, player.x, labelY);
-
-  // Barra de vida.
-  const barWidth = 48;
-  const barHeight = 6;
-  const barX = player.x - barWidth / 2;
-  const barY = player.y - PLAYER_RADIUS - 12;
-  const healthPercentage = Math.max(0,Math.min(1, player.health / PLAYER_MAX_HEALTH));
-
-  context.fillStyle = COLORS.healthBackground;
-  context.fillRect(barX, barY, barWidth, barHeight);
-
-  context.fillStyle = COLORS.health;
-  context.fillRect(
-    barX,
-    barY,
-    barWidth * healthPercentage,
-    barHeight
-  );
-
-  // Marca especial para el cazador.
-  if (player.id === hunterId) {
-    const markerY = player.y - PLAYER_RADIUS - 42;
-
-    context.fillStyle = COLORS.hunter;
+  // Dibujar el soldado cuando la imagen esté cargada.
+  if (soldierSprite.complete && soldierSprite.naturalWidth > 0) {
+    context.drawImage(
+      soldierSprite,
+      -size / 2,
+      -size / 2,
+      size,
+      size
+    );
+  } else {
+    context.fillStyle = COLORS.player[index % COLORS.player.length];
     context.beginPath();
-    context.moveTo(player.x, markerY - 7);
-    context.lineTo(player.x - 7, markerY + 4);
-    context.lineTo(player.x + 7, markerY + 4);
-    context.closePath();
+    context.arc(0, 0, PLAYER_RADIUS, 0, Math.PI * 2);
     context.fill();
-
-    context.font = 'bold 10px sans-serif';
-    context.fillStyle = COLORS.hunter;
-    context.fillText('CAZADOR', player.x, markerY - 14);
   }
 
   context.restore();
+
+  // Nombre del jugador.
+  context.save();
+
+  context.font = 'bold 13px sans-serif';
+  context.textAlign = 'center';
+  context.fillStyle = '#FFFFFF';
+
+  context.fillText(
+    player.name,
+    player.x,
+    player.y - PLAYER_RADIUS - 20
+  );
+
+  context.restore();
+
+  // Barra de vida.
+  const barWidth = 42;
+  const barHeight = 5;
+  const health = Math.max(
+    0,
+    Math.min(1, player.health / PLAYER_MAX_HEALTH)
+  );
+
+  context.fillStyle = '#343A32';
+  context.fillRect(
+    player.x - barWidth / 2,
+    player.y - PLAYER_RADIUS - 12,
+    barWidth,
+    barHeight
+  );
+
+  context.fillStyle = health > 0.3 ? '#72B85B' : '#D85B45';
+  context.fillRect(
+    player.x - barWidth / 2,
+    player.y - PLAYER_RADIUS - 12,
+    barWidth * health,
+    barHeight
+  );
+
+  // Marca del cazador.
+  if (player.id === hunterId) {
+    context.fillStyle = '#E8751A';
+    context.font = 'bold 10px sans-serif';
+    context.textAlign = 'center';
+
+    context.fillText(
+      'CAZADOR',
+      player.x,
+      player.y - PLAYER_RADIUS - 38
+    );
+  }
 }
 
 /**
@@ -338,20 +344,127 @@ function getItemColor(itemId: ItemId): string {
 }
 
 /**
- * Obtiene el símbolo de cada objeto.
- * @param itemId Identificador del objeto.
- * @returns Letra que representa el objeto.
+ * Dibuja una representación visual del objeto.
+ * @param context Contexto 2D del canvas.
+ * @param x Posición horizontal.
+ * @param y Posición vertical.
+ * @param itemId Tipo de objeto.
  */
-function getItemSymbol(itemId: ItemId): string {
+function drawItemIcon(context: CanvasRenderingContext2D, x: number, y: number, itemId: ItemId): void {
+  context.save();
+  context.translate(x, y);
+
+  context.fillStyle = '#252525';
+  context.strokeStyle = '#252525';
+  context.lineWidth = 3;
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+
   switch (itemId) {
-    case 'pistol': return 'P';
-    case 'rifle': return 'R';
-    case 'shotgun': return 'E';
-    case 'knife': return 'K';
-    case 'medkit': return '+';
-    case 'frag-grenade': return 'F';
-    case 'smoke-grenade': return 'H';
+
+    case 'pistol':
+      // Cañón.
+      context.fillRect(-9, -5, 18, 5);
+
+      // Empuñadura.
+      context.beginPath();
+      context.moveTo(-4, 0);
+      context.lineTo(5, 0);
+      context.lineTo(2, 10);
+      context.lineTo(-3, 10);
+      context.closePath();
+      context.fill();
+      break;
+
+    case 'rifle':
+      // Cañón y cuerpo.
+      context.fillRect(-12, -3, 24, 5);
+
+      // Culata.
+      context.fillRect(-14, -5, 5, 9);
+
+      // Empuñadura.
+      context.beginPath();
+      context.moveTo(-2, 2);
+      context.lineTo(5, 2);
+      context.lineTo(2, 10);
+      context.lineTo(-1, 10);
+      context.closePath();
+      context.fill();
+      break;
+
+    case 'shotgun':
+      // Cañón.
+      context.fillRect(-12, -5, 24, 3);
+
+      // Segundo tubo.
+      context.fillRect(-12, 0, 24, 3);
+
+      // Empuñadura.
+      context.fillRect(-4, 3, 6, 7);
+      break;
+
+    case 'knife':
+      // Hoja.
+      context.beginPath();
+      context.moveTo(-10, 3);
+      context.lineTo(8, -5);
+      context.lineTo(4, 5);
+      context.closePath();
+      context.fill();
+
+      // Mango.
+      context.strokeStyle = '#8B5A2B';
+      context.lineWidth = 4;
+      context.beginPath();
+      context.moveTo(-10, 3);
+      context.lineTo(-5, 8);
+      context.stroke();
+      break;
+
+    case 'medkit':
+      // Caja del botiquín.
+      context.fillStyle = '#EDEDED';
+      context.fillRect(-9, -9, 18, 18);
+
+      // Cruz médica.
+      context.fillStyle = '#D93636';
+      context.fillRect(-2, -7, 4, 14);
+      context.fillRect(-7, -2, 14, 4);
+      break;
+
+    case 'frag-grenade':
+      // Cuerpo de la granada.
+      context.fillStyle = '#65764A';
+      context.beginPath();
+      context.arc(0, 2, 7, 0, Math.PI * 2);
+      context.fill();
+
+      // Seguro.
+      context.strokeStyle = '#252525';
+      context.lineWidth = 3;
+      context.beginPath();
+      context.moveTo(-2, -5);
+      context.lineTo(2, -10);
+      context.stroke();
+      break;
+
+    case 'smoke-grenade':
+      // Cuerpo de la granada de humo.
+      context.fillStyle = '#A6A9A3';
+      context.beginPath();
+      context.arc(0, 2, 7, 0, Math.PI * 2);
+      context.fill();
+
+      // Anillo superior.
+      context.strokeStyle = '#252525';
+      context.lineWidth = 2;
+      context.beginPath();
+      context.arc(0, -5, 4, Math.PI, 0);
+      context.stroke();
+      break;
   }
+  context.restore();
 }
 
 /**
@@ -372,7 +485,12 @@ function drawPickup(
   type: 'armory' | 'supply' | 'ground'
 ): void {
 
-  const radius = type === 'armory' ? 18 : type === 'supply' ? 15 : 11;
+  let radius = 11;
+  if (type === 'armory') {
+    radius = 18;
+  } else if (type === 'supply') {
+    radius = 15;
+  }
   const color = available ? getItemColor(itemId) : COLORS.eliminated;
 
   context.save();
@@ -399,11 +517,7 @@ function drawPickup(
   context.stroke();
 
   // Símbolo identificador del objeto.
-  context.fillStyle = '#141A0C';
-  context.font = 'bold 12px sans-serif';
-  context.textAlign = 'center';
-  context.textBaseline = 'middle';
-  context.fillText(getItemSymbol(itemId), x, y);
+  drawItemIcon(context, x, y, itemId);
 
   context.restore();
 }
@@ -446,5 +560,96 @@ function drawSmoke(
   context.arc(x + radius * 0.3, y + radius * 0.2, radius * 0.3, 0, Math.PI * 2);
   context.fill();
 
+  context.restore();
+}
+
+function drawBackground(
+  context: CanvasRenderingContext2D,
+  state: GameState
+): void {
+  const width = state.map.width;
+  const height = state.map.height;
+
+  const gradient = context.createLinearGradient(
+    0, 0, width, height
+  );
+
+  gradient.addColorStop(0, COLORS.groundLight);
+  gradient.addColorStop(0.5, COLORS.ground);
+  gradient.addColorStop(1, COLORS.groundDark);
+
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, width, height);
+
+  // Vegetación decorativa.
+  for (let x = 30; x < width; x += 100) {
+    for (let y = 30; y < height; y += 100) {
+      const variation = Math.sin(x * 0.13 + y * 0.17);
+
+      context.fillStyle = variation > 0 ? 'rgb(35 65 29 / 18%)' : 'rgb(170 180 105 / 13%)';
+
+      context.beginPath();
+      context.ellipse(x, y, 35, 22, variation, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+
+  // Cuadrícula sutil.
+  context.strokeStyle = 'rgb(220 225 185 / 8%)';
+  context.lineWidth = 1;
+
+  for (let x = 0; x <= width; x += 100) {
+    context.beginPath();
+    context.moveTo(x, 0);
+    context.lineTo(x, height);
+    context.stroke();
+  }
+
+  for (let y = 0; y <= height; y += 100) {
+    context.beginPath();
+    context.moveTo(0, y);
+    context.lineTo(width, y);
+    context.stroke();
+  }
+}
+
+function drawObstacle(context: CanvasRenderingContext2D, obstacle: Obstacle): void {
+  const { x, y, width, height } = obstacle;
+
+  context.save();
+
+  context.fillStyle = 'rgb(0 0 0 / 35%)';
+  context.fillRect(x + 6, y + 7, width, height);
+
+
+  context.fillStyle = COLORS.obstacle;
+  context.fillRect(x, y, width, height);
+
+
+  context.strokeStyle = COLORS.obstacleDark;
+  context.lineWidth = 4;
+  context.strokeRect(x, y, width, height);
+
+  context.fillStyle = COLORS.obstacleLight;
+  context.fillRect(x + 4, y + 4, width - 8, 5);
+
+  context.strokeStyle = 'rgb(35 25 15 / 55%)';
+  context.lineWidth = 2;
+
+  if (width > height) {
+    for (let offset = 20; offset < width; offset += 25) {
+      context.beginPath();
+      context.moveTo(x + offset, y + 7);
+      context.lineTo(x + offset, y + height - 7);
+      context.stroke();
+    }
+  } else {
+    for (let offset = 20; offset < height; offset += 25) {
+      context.beginPath();
+      context.moveTo(x + 7, y + offset);
+      context.lineTo(x + width - 7, y + offset);
+      context.stroke();
+    }
+  }
   context.restore();
 }
