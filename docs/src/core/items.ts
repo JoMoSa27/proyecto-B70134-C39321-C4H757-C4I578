@@ -1,6 +1,7 @@
 /*
- * Catálogo de objetos. Los valores son iniciales; los ajusta Alejandro
- * (armas y granadas) y Jean (botiquín) al probar el balance.
+ * Catálogo de objetos. La munición es realista (pistola 9, rifle 30,
+ * escopeta 6) y no hay recarga: se repone recogiendo la misma arma en una
+ * armería. Los demás valores los ajusta Alejandro al probar el balance.
  */
 
 import type {
@@ -15,18 +16,18 @@ import type {
 export const ITEMS: Readonly<Record<ItemId, ItemDefinition>> = {
   pistol: {
     id: 'pistol', name: 'Pistola', category: 'secondary', stackLimit: 1,
-    damage: 12, fireInterval: 0.35, projectileSpeed: 900, range: 600,
-    ammoOnPickup: 60, projectilesPerShot: 1, spreadAngle: 0,
+    damage: 20, fireInterval: 0.3, projectileSpeed: 900, range: 650,
+    ammoOnPickup: 9, projectilesPerShot: 1, spreadAngle: 0,
   },
   rifle: {
     id: 'rifle', name: 'Rifle', category: 'primary', stackLimit: 1,
-    damage: 18, fireInterval: 0.12, projectileSpeed: 1300, range: 1000,
+    damage: 14, fireInterval: 0.12, projectileSpeed: 1300, range: 1000,
     ammoOnPickup: 30, projectilesPerShot: 1, spreadAngle: 0,
   },
   shotgun: {
     id: 'shotgun', name: 'Escopeta', category: 'primary', stackLimit: 1,
-    damage: 10, fireInterval: 0.9, projectileSpeed: 1000, range: 350,
-    ammoOnPickup: 8, projectilesPerShot: 6, spreadAngle: 0.35,
+    damage: 12, fireInterval: 0.9, projectileSpeed: 1000, range: 350,
+    ammoOnPickup: 6, projectilesPerShot: 6, spreadAngle: 0.35,
   },
   knife: {
     id: 'knife', name: 'Cuchillo', category: 'melee', stackLimit: 1,

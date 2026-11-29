@@ -126,11 +126,11 @@ describe('disparo e impactos', () => {
     const state = runningMatch();
     const [shooter, target] = state.players;
     run(state, 1, { [shooter.id]: { use: true, aimAngle: 0 } });
-    assert.equal(shooter.inventory[0].ammo, 59);
+    assert.equal(shooter.inventory[0].ammo, 8);
     run(state, 2, { [shooter.id]: { use: true } });
-    assert.equal(shooter.inventory[0].ammo, 59, 'la cadencia impide el segundo disparo');
+    assert.equal(shooter.inventory[0].ammo, 8, 'la cadencia impide el segundo disparo');
     run(state, 30);
-    assert.equal(target.health, 88);
+    assert.equal(target.health, 80);
     assert.equal(state.projectiles.length, 0);
   });
 
