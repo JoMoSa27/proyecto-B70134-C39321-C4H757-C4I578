@@ -23,9 +23,9 @@ La partida local ya se puede jugar a dos jugadores en pantalla dividida:
 | Parte | Archivo |
 |---|---|
 | Teclado de los dos jugadores | `client/input/keyboard.ts` |
-| Movimiento a velocidad constante y colisiones con muros y bordes | `core/mechanics/movement.ts`, `collisions.ts` |
+| Movimiento con aceleración corta, velocidad constante, giro suave y colisiones | `core/mechanics/movement.ts`, `collisions.ts` |
 | Cambio de ranura | `core/mechanics/inventory.ts` |
-| Disparo (munición, cadencia, abanico de la escopeta, cuchillo) | `core/mechanics/combat.ts` |
+| Disparo (munición, cadencia, abanico de la escopeta, cuchillo, asistencia de puntería) | `core/mechanics/combat.ts` |
 | Proyectiles, impactos, daño y eliminación | `core/mechanics/projectiles.ts`, `core/match.ts` |
 | Zona: fases, anuncio 20 s antes, cierre gradual y daño | `core/mechanics/safeZone.ts` (basado en el código de Jean) |
 | Ganador, empate, puestos y tabla | `core/match.ts` |
@@ -34,7 +34,12 @@ La partida local ya se puede jugar a dos jugadores en pantalla dividida:
 
 Controles: J1 con `W A S D` para moverse, `Espacio` para usar, `Q` para cambiar de ranura
 y `E` para soltar. J2 con las flechas, `Enter`, `Shift` derecho y la tecla `-`. Cada
-jugador apunta hacia donde se mueve.
+jugador apunta hacia donde se mueve. Al soltar una diagonal se conserva su ángulo durante
+150 ms, y si un rival visible está a menos de unos 14° de donde se apunta, el disparo va
+hacia él (`AIM_ASSIST_ANGLE` en `core/config.ts`).
+
+Munición realista y sin recarga: pistola 9, rifle 30, escopeta 6, cuchillo sin límite.
+Recoger una arma que ya se tiene la recarga.
 
 ## 3. Reglas para todos
 
@@ -138,8 +143,10 @@ después desaparece.
 4. Solo cuando `hunterId` cambia, emite `{ type: 'hunter-changed', hunterId }`.
 
 **Tarea 3. Balance:** jueguen varias partidas y ajusten los valores de `core/items.ts`
-(daño, cadencia, alcance, munición). Revisen sobre todo que la escopeta y el cuchillo
-tengan sentido a corta distancia.
+(daño, cadencia, alcance) y `AIM_ASSIST_ANGLE` en `core/config.ts`. La munición se
+mantiene realista (pistola 9, rifle 30, escopeta 6). Revisen sobre todo que la escopeta y
+el cuchillo tengan sentido a corta distancia, y que con la pistola sola se pueda eliminar a
+alguien (hoy son 5 impactos de 20).
 
 **Pruebas:** el botiquín cura sin pasar de 100, no se gasta con la vida llena, la marca
 aparece con la primera eliminación, pasa al empatar y no queda en un jugador eliminado.
@@ -194,7 +201,8 @@ o `docs/css/resultados.css`.
   `state.groundItems`.
 - Granadas en vuelo (`state.grenades`) y nubes de humo (`state.smokeClouds`).
 - **Humo:** en la vista de cada jugador, no dibujar a los **otros** jugadores que estén
-  dentro de una nube (`isInsideCircle` de `core/geometry.ts`).
+  dentro de una nube (`isInSmoke` de `core/queries.ts`). La asistencia de puntería ya los
+  ignora.
 - Nombre y barra de vida sobre cada jugador, y una marca visible sobre `state.hunterId`.
 
 **Tarea 2. Minimapa** (`client/rendering/minimap.ts`): mapa escalado al canvas de
