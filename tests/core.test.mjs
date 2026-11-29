@@ -6,8 +6,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { renderMinimap } from '../docs/src/client/rendering/minimap.ts';
 import { PLAYER_RADIUS, PLAYER_SPEED, TICK_DURATION, ZONE_ANNOUNCE_TIME } from '../docs/src/core/config.ts';
+import { createSlot } from '../docs/src/core/items.ts';
 import { applyDamage } from '../docs/src/core/match.ts';
+import { updateHunterMark } from '../docs/src/core/mechanics/hunterMark.ts';
 import { createInitialState, startMatch } from '../docs/src/core/state.ts';
 import { step } from '../docs/src/core/simulation.ts';
 import { GRENADE_THROW_COOLDOWN } from '../docs/src/core/config.ts';
@@ -382,5 +385,373 @@ describe('granadas', () => {
     assert.equal(state.smokeClouds.length, 1, 'todavía queda 1 s de humo');
     updateSmokeClouds(state, 1);
     assert.equal(state.smokeClouds.length, 0);
+  });
+});
+ * Crea un punto de recogida disponible.
+ * @param itemId Objeto que entrega.
+ * @param position Dónde está.
+ * @returns Punto listo para recoger.
+ */
+function pickupPoint(itemId, position) {
+  return { id: `punto-${itemId}`, position, itemId, available: true, respawnTimeLeft: 0 };
+}
+
+/**
+ * Ticks que hacen falta para que pasen esos segundos.
+ * @param seconds Segundos de simulación.
+ * @returns Cantidad de ticks.
+ */
+function ticksFor(seconds) {
+  return Math.ceil(seconds / TICK_DURATION);
+}
+
+describe('recogida de objetos', () => {
+  it('recoge un arma y la armería vuelve a los 45 s', () => {
+    const state = runningMatch();
+    const player = state.players[0];
+    state.armories = [pickupPoint('rifle', { x: player.x, y: player.y })];
+    run(state, 1);
+    assert.equal(player.inventory[1].itemId, 'rifle');
+    assert.equal(player.inventory[1].ammo, 30);
+    assert.equal(state.armories[0].available, false);
+    assert.ok(state.events.some((event) => event.type === 'pickup' && event.itemId === 'rifle'));
+
+    player.x += 200;
+    run(state, ticksFor(44));
+    assert.equal(state.armories[0].available, false);
+    run(state, ticksFor(1.1));
+    assert.equal(state.armories[0].available, true);
+  });
+
+  it('si ya tiene esa arma, solo le llena la munición', () => {
+    const state = runningMatch();
+    const player = state.players[0];
+    player.inventory[1] = { ...createSlot('rifle'), ammo: 5 };
+    state.armories = [pickupPoint('rifle', { x: player.x, y: player.y })];
+    run(state, 1);
+    assert.equal(player.inventory[1].ammo, 30);
+    assert.equal(player.inventory.filter((slot) => slot?.itemId === 'rifle').length, 1);
+  });
+
+  it('no gasta la armería si ya tiene esa arma llena', () => {
+    const state = runningMatch();
+    const player = state.players[0];
+    state.armories = [pickupPoint('pistol', { x: player.x, y: player.y })];
+    run(state, 1);
+    assert.equal(state.armories[0].available, true);
+  });
+
+  it('junta granadas hasta 2 y la siguiente va en otra ranura', () => {
+    const state = runningMatch();
+    const player = state.players[0];
+    state.supplies = [pickupPoint('frag-grenade', { x: player.x, y: player.y })];
+    run(state, 1);
+    state.supplies[0].available = true;
+    run(state, 1);
+    assert.equal(player.inventory[1].quantity, 2);
+    state.supplies[0].available = true;
+    run(state, 1);
+    assert.equal(player.inventory[2].itemId, 'frag-grenade');
+    assert.equal(player.inventory[2].quantity, 1);
+  });
+
+  it('con el inventario lleno no recoge nada y avisa', () => {
+    const state = runningMatch();
+    const player = state.players[0];
+    player.inventory = [createSlot('pistol'), createSlot('knife'), createSlot('medkit'), createSlot('shotgun')];
+    state.armories = [pickupPoint('rifle', { x: player.x, y: player.y })];
+    run(state, 1);
+    assert.equal(state.armories[0].available, true);
+    assert.ok(state.events.some((event) => event.type === 'inventory-full'));
+  });
+
+  it('el suministro vuelve a los 30 s', () => {
+    const state = runningMatch();
+    const player = state.players[0];
+    state.supplies = [pickupPoint('medkit', { x: player.x, y: player.y })];
+    run(state, 1);
+    player.x += 200;
+    run(state, ticksFor(29));
+    assert.equal(state.supplies[0].available, false);
+    run(state, ticksFor(1.1));
+    assert.equal(state.supplies[0].available, true);
+  });
+
+  it('quien suelta algo no lo recoge hasta alejarse, pero otro sí', () => {
+    const state = runningMatch();
+    const [owner, other] = state.players;
+    state.groundItems = [{ id: 'suelo-1', position: { x: owner.x, y: owner.y }, slot: createSlot('rifle'), droppedBy: owner.id }];
+    run(state, 1);
+    assert.equal(state.groundItems.length, 1);
+
+    owner.x += 200;
+    run(state, 1);
+    assert.equal(state.groundItems[0].droppedBy, null);
+    owner.x -= 200;
+    run(state, 1);
+    assert.equal(state.groundItems.length, 0);
+    assert.equal(owner.inventory[1].itemId, 'rifle');
+
+    state.groundItems = [{ id: 'suelo-2', position: { x: other.x, y: other.y }, slot: createSlot('medkit'), droppedBy: owner.id }];
+    run(state, 1);
+    assert.equal(other.inventory[1].itemId, 'medkit');
+  });
+});
+
+describe('soltar objetos', () => {
+  it('deja en el piso el objeto activo y vacía la ranura', () => {
+    const state = runningMatch();
+    const player = state.players[0];
+    run(state, 1, { [player.id]: { drop: true } });
+    assert.equal(player.inventory[0], null);
+    assert.equal(state.groundItems.length, 1);
+    assert.equal(state.groundItems[0].slot.itemId, 'pistol');
+    assert.equal(state.groundItems[0].droppedBy, player.id);
+    assert.deepEqual(state.groundItems[0].position, { x: player.x, y: player.y });
+    assert.ok(state.events.some((event) => event.type === 'item-dropped' && event.itemId === 'pistol'));
+  });
+
+  it('con la ranura activa vacía no suelta nada', () => {
+    const state = runningMatch();
+    const player = state.players[0];
+    player.activeSlot = 1;
+    run(state, 1, { [player.id]: { drop: true } });
+    assert.equal(state.groundItems.length, 0);
+    assert.ok(!state.events.some((event) => event.type === 'item-dropped'));
+  });
+
+  it('el arma soltada guarda su munición y otro la puede recoger', () => {
+    const state = runningMatch();
+    const [owner, other] = state.players;
+    owner.inventory[1] = { ...createSlot('rifle'), ammo: 7 };
+    owner.activeSlot = 1;
+    run(state, 1, { [owner.id]: { drop: true } });
+    other.x = owner.x;
+    other.y = owner.y;
+    run(state, 1);
+    assert.equal(state.groundItems.length, 0);
+    assert.equal(other.inventory[1].itemId, 'rifle');
+    assert.equal(other.inventory[1].ammo, 7);
+  });
+});
+
+/**
+ * Crea una partida con varios jugadores en el mapa normal.
+ * @param count Jugadores.
+ * @returns Estado en curso.
+ */
+function bigMatch(count) {
+  const participants = Array.from({ length: count }, (_, index) => ({ name: `J${index + 1}`, controller: 'local-1' }));
+  const state = createInitialState({ mode: 'local', participants }, () => 0.5);
+  startMatch(state);
+  return state;
+}
+
+/**
+ * Hace que un jugador elimine a otro y revisa la marca, como en un tick.
+ * @param state Estado de la partida.
+ * @param killer Quien elimina.
+ * @param target Quien cae.
+ */
+function eliminate(state, killer, target) {
+  state.events = [];
+  applyDamage(state, target, 1000, killer.id, 'projectile');
+  updateHunterMark(state);
+}
+
+describe('marca del cazador', () => {
+  it('no hay marca mientras nadie tenga eliminaciones', () => {
+    const state = bigMatch(4);
+    run(state, 30);
+    assert.equal(state.hunterId, null);
+  });
+
+  it('aparece con la primera eliminación y avisa una sola vez', () => {
+    const state = bigMatch(4);
+    const [a, , , d] = state.players;
+    eliminate(state, a, d);
+    assert.equal(state.hunterId, a.id);
+    assert.ok(state.events.some((event) => event.type === 'hunter-changed' && event.hunterId === a.id));
+    state.events = [];
+    updateHunterMark(state);
+    assert.ok(!state.events.some((event) => event.type === 'hunter-changed'));
+  });
+
+  it('pasa a quien iguala al cazador y no se devuelve sola', () => {
+    const state = bigMatch(5);
+    const [a, b, , d, e] = state.players;
+    eliminate(state, a, d);
+    eliminate(state, b, e);
+    assert.equal(state.hunterId, b.id);
+    for (let index = 0; index < 30; index += 1) {
+      state.events = [];
+      updateHunterMark(state);
+    }
+    assert.equal(state.hunterId, b.id);
+  });
+
+  it('no queda en un eliminado: pasa al vivo con más eliminaciones', () => {
+    const state = bigMatch(5);
+    const [a, b, c, d, e] = state.players;
+    eliminate(state, a, d);
+    eliminate(state, a, e);
+    eliminate(state, b, c);
+    assert.equal(state.hunterId, a.id);
+    state.events = [];
+    applyDamage(state, a, 1000, null, 'zone');
+    updateHunterMark(state);
+    assert.equal(state.hunterId, b.id);
+  });
+
+  it('se quita si ningún vivo tiene eliminaciones', () => {
+    const state = bigMatch(3);
+    const [a, , c] = state.players;
+    eliminate(state, a, c);
+    state.events = [];
+    applyDamage(state, a, 1000, null, 'zone');
+    updateHunterMark(state);
+    assert.equal(state.hunterId, null);
+  });
+});
+
+describe('botiquín', () => {
+  /**
+   * Deja a un jugador con un botiquín en la ranura activa y la vida indicada.
+   * @param health Vida del jugador.
+   * @returns Estado y jugador listos para usar el botiquín.
+   */
+  function withMedkit(health) {
+    const state = runningMatch();
+    const player = state.players[0];
+    player.inventory[0] = createSlot('medkit');
+    player.health = health;
+    return { state, player };
+  }
+
+  it('cura 40 de vida, se gasta y deja al jugador ocupado 2 s', () => {
+    const { state, player } = withMedkit(50);
+    run(state, 1, { [player.id]: { use: true } });
+    assert.equal(player.health, 90);
+    assert.equal(player.inventory[0], null);
+    assert.equal(player.useCooldown, 2);
+    assert.ok(state.events.some((event) => event.type === 'heal' && event.amount === 40));
+  });
+
+  it('no pasa de la vida máxima', () => {
+    const { state, player } = withMedkit(80);
+    run(state, 1, { [player.id]: { use: true } });
+    assert.equal(player.health, 100);
+    assert.ok(state.events.some((event) => event.type === 'heal' && event.amount === 20));
+  });
+
+  it('con la vida llena no se gasta, avisa y no repite el aviso en cada tick', () => {
+    const { state, player } = withMedkit(100);
+    run(state, 1, { [player.id]: { use: true } });
+    assert.equal(player.inventory[0].itemId, 'medkit');
+    assert.equal(player.health, 100);
+    assert.equal(player.useCooldown, 0.5);
+    assert.ok(state.events.some((event) => event.type === 'item-not-usable' && event.itemId === 'medkit'));
+    run(state, 1, { [player.id]: { use: true } });
+    assert.ok(!state.events.some((event) => event.type === 'item-not-usable'));
+  });
+
+  it('no se puede usar otro objeto mientras dura la cura', () => {
+    const { state, player } = withMedkit(50);
+    player.inventory[1] = createSlot('pistol');
+    run(state, 1, { [player.id]: { use: true } });
+    player.activeSlot = 1;
+    run(state, 10, { [player.id]: { use: true } });
+    assert.equal(state.projectiles.length, 0);
+    assert.equal(player.inventory[1].ammo, 9);
+  });
+});
+
+describe('balance de armas', () => {
+  it('con la pistola sola se puede eliminar a un rival antes de quedarse sin munición', () => {
+    const state = runningMatch();
+    const [shooter, target] = state.players;
+    shooter.aimAngle = 0;
+    run(state, 120, { [shooter.id]: { use: true, aimAngle: 0 } });
+    assert.equal(target.status, 'eliminated');
+    assert.ok(shooter.inventory[0].ammo > 0);
+  });
+});
+
+/**
+ * Crea un contexto 2D falso que solo anota las llamadas de dibujo.
+ * @returns Contexto simulado y la lista de llamadas hechas.
+ */
+function recordingContext() {
+  const calls = [];
+  const context = new Proxy({ canvas: { width: 200, height: 200 } }, {
+    get: (target, name) => (name in target ? target[name] : (...args) => { calls.push({ name, args }); }),
+    set: () => true,
+  });
+  return { context, calls };
+}
+
+describe('minimapa', () => {
+  const FACTOR = 200 / 3000;
+
+  /**
+   * Busca las llamadas de un tipo de dibujo.
+   * @param calls Llamadas anotadas.
+   * @param name Nombre del método de dibujo.
+   * @returns Los argumentos de cada llamada con ese nombre.
+   */
+  const callsOf = (calls, name) => calls.filter((call) => call.name === name).map((call) => call.args);
+
+  it('dibuja siempre las 6 armerías, también las que están inactivas', () => {
+    const state = bigMatch(2);
+    state.armories[0].available = false;
+    const { context, calls } = recordingContext();
+    renderMinimap(context, state);
+    for (const armory of state.armories) {
+      const drawn = callsOf(calls, 'fillRect').some(
+        ([x, y]) => Math.abs(x + 2.5 - armory.position.x * FACTOR) < 0.01 && Math.abs(y + 2.5 - armory.position.y * FACTOR) < 0.01,
+      );
+      assert.ok(drawn, `falta la armería en (${armory.position.x}, ${armory.position.y})`);
+    }
+  });
+
+  it('dibuja la zona actual y la siguiente solo cuando fue anunciada', () => {
+    const state = bigMatch(2);
+    const { context, calls } = recordingContext();
+    renderMinimap(context, state);
+    const radii = (list) => callsOf(list, 'arc').map(([, , radius]) => Math.round(radius * 100) / 100);
+    assert.ok(radii(calls).includes(Math.round(state.zone.radius * FACTOR * 100) / 100));
+    assert.ok(!radii(calls).includes(40));
+
+    state.zone.nextCenter = { x: 1500, y: 1500 };
+    state.zone.nextRadius = 600;
+    const announced = recordingContext();
+    renderMinimap(announced.context, state);
+    assert.ok(radii(announced.calls).includes(40));
+  });
+
+  it('marca al cazador aunque no sea un jugador local, y no marca a nadie sin cazador', () => {
+    const state = bigMatch(2);
+    state.players[1].controller = 'remote';
+    const hunterRings = (calls) => callsOf(calls, 'arc').filter(([, , radius]) => radius === 8);
+
+    const none = recordingContext();
+    renderMinimap(none.context, state);
+    assert.equal(hunterRings(none.calls).length, 0);
+
+    state.hunterId = state.players[1].id;
+    const marked = recordingContext();
+    renderMinimap(marked.context, state);
+    const [ring] = hunterRings(marked.calls);
+    assert.ok(ring);
+    assert.ok(Math.abs(ring[0] - state.players[1].x * FACTOR) < 0.01);
+    assert.ok(Math.abs(ring[1] - state.players[1].y * FACTOR) < 0.01);
+  });
+
+  it('solo lee el estado: no lo modifica', () => {
+    const state = bigMatch(2);
+    state.hunterId = state.players[0].id;
+    const before = JSON.stringify(state);
+    renderMinimap(recordingContext().context, state);
+    assert.equal(JSON.stringify(state), before);
   });
 });

@@ -21,17 +21,17 @@ export const ITEMS: Readonly<Record<ItemId, ItemDefinition>> = {
   },
   rifle: {
     id: 'rifle', name: 'Rifle', category: 'primary', stackLimit: 1,
-    damage: 14, fireInterval: 0.12, projectileSpeed: 1300, range: 1000,
+    damage: 13, fireInterval: 0.13, projectileSpeed: 1300, range: 1000,
     ammoOnPickup: 30, projectilesPerShot: 1, spreadAngle: 0,
   },
   shotgun: {
     id: 'shotgun', name: 'Escopeta', category: 'primary', stackLimit: 1,
-    damage: 12, fireInterval: 0.9, projectileSpeed: 1000, range: 350,
+    damage: 14, fireInterval: 0.9, projectileSpeed: 1000, range: 350,
     ammoOnPickup: 6, projectilesPerShot: 6, spreadAngle: 0.35,
   },
   knife: {
     id: 'knife', name: 'Cuchillo', category: 'melee', stackLimit: 1,
-    damage: 35, fireInterval: 0.5, projectileSpeed: 600, range: 40,
+    damage: 40, fireInterval: 0.4, projectileSpeed: 600, range: 40,
     ammoOnPickup: null, projectilesPerShot: 1, spreadAngle: 0,
   },
   medkit: {

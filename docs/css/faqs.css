@@ -50,6 +50,13 @@ body.pagina-faqs {
   margin-top: 0;
 }
 
+.controles h3 {
+  margin: 16px 0 8px;
+  color: var(--accents);
+  font-family: var(--font-hud);
+  font-size: 1rem;
+}
+
 .lista-controles {
   display: flex;
   flex-wrap: wrap;
@@ -70,6 +77,17 @@ kbd {
   background: var(--text);
   border-radius: 6px;
   box-shadow: 0 3px 0 var(--accents);
+}
+
+.lista-modos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.lista-modos strong {
+  color: var(--accents);
 }
 
 .intro-reglas {
