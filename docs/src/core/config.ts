@@ -21,7 +21,7 @@ export const MAX_PLAYERS = 16;
 export const PLAYER_MAX_HEALTH = 100;
 
 /** Radio del círculo que representa a un jugador (colisiones y dibujo). */
-export const PLAYER_RADIUS = 16;
+export const PLAYER_RADIUS = 22;
 
 /** Velocidad de movimiento en píxeles por segundo (Regla 1). */
 export const PLAYER_SPEED = 220;
@@ -32,8 +32,15 @@ export const PLAYER_ACCELERATION_TIME = 0.1;
 /** Velocidad de giro del apuntado en radianes por segundo (720°/s). */
 export const PLAYER_TURN_SPEED = Math.PI * 4;
 
+/**
+ * Asistencia de puntería: si un rival está a menos de este ángulo (en
+ * radianes, unos 14°) de donde se apunta y dentro del alcance, el disparo
+ * va hacia él. Compensa que con teclado solo hay 8 direcciones.
+ */
+export const AIM_ASSIST_ANGLE = 0.25;
+
 /** Radio de un proyectil, para sus impactos. */
-export const PROJECTILE_RADIUS = 3;
+export const PROJECTILE_RADIUS = 5;
 
 /** Segundos que el jugador espera después de lanzar una granada. */
 export const GRENADE_THROW_COOLDOWN = 0.5;

@@ -3,6 +3,7 @@
  * mismos filtros en cada módulo.
  */
 
+import { isInsideCircle } from './geometry.ts';
 import type { GameState, InventorySlot, Player, PlayerId } from './types.ts';
 
 /**
@@ -40,4 +41,15 @@ export function findPlayer(state: GameState, playerId: PlayerId): Player | undef
  */
 export function getActiveSlot(player: Player): InventorySlot | null {
   return player.inventory[player.activeSlot];
+}
+
+/**
+ * Indica si un jugador está dentro de alguna nube de humo. Quien está en el
+ * humo no se dibuja para los rivales ni recibe asistencia de puntería.
+ * @param state Estado de la partida.
+ * @param player Jugador a revisar.
+ * @returns Verdadero si lo cubre una nube.
+ */
+export function isInSmoke(state: GameState, player: Player): boolean {
+  return state.smokeClouds.some((cloud) => isInsideCircle(player, cloud.position, cloud.radius));
 }

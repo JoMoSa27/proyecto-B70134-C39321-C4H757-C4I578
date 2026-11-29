@@ -144,6 +144,25 @@ describe('disparo e impactos', () => {
     assert.equal(state.players[0].health, 100);
   });
 
+  it('la asistencia de puntería corrige un apuntado casi alineado', () => {
+    const state = runningMatch();
+    const [shooter, target] = state.players;
+    target.y += 40;
+    run(state, 1, { [shooter.id]: { use: true } });
+    run(state, 30);
+    assert.equal(target.health, 80);
+  });
+
+  it('la asistencia no apunta a quien está en el humo', () => {
+    const state = runningMatch();
+    const [shooter, target] = state.players;
+    target.y += 40;
+    state.smokeClouds.push({ id: 'humo', position: { x: target.x, y: target.y }, radius: 100, timeLeft: 10 });
+    run(state, 1, { [shooter.id]: { use: true } });
+    run(state, 30);
+    assert.equal(target.health, 100);
+  });
+
   it('sin munición no dispara y avisa', () => {
     const state = runningMatch();
     const shooter = state.players[0];
