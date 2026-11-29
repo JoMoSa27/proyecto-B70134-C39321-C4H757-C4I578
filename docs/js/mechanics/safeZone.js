@@ -1,3 +1,4 @@
+/** @typedef {import('./types.js').Player} Player */
 /** @typedef {import('./types.js').Point} Point */
 /** @typedef {import('./types.js').Zone} Zone */
 /** @typedef {import('./types.js').ZonePhase} ZonePhase */
@@ -191,4 +192,50 @@ export function updateZoneTimer(zone, deltaTime, playerCount) {
         return;
     }
     updateAnnouncement(zone);
+}
+
+/**
+ * Revisa si un jugador quedó fuera de la zona.
+ * @param {Player} player Jugador a revisar.
+ * @param {Zone} zone Zona de la partida.
+ * @returns {boolean} Verdadero si está fuera.
+ */
+export function isOutsideZone(player, zone) {
+    const distance = Math.hypot(player.x - zone.center.x, player.y - zone.center.y);
+    return distance > zone.radius;
+}
+
+/**
+ * Le quita vida a un jugador y lo elimina si llega a cero.
+ * @param {Player} player Jugador que recibe el daño.
+ * @param {number} damage Vida que pierde.
+ * @returns {boolean} Verdadero si con esto quedó eliminado.
+ */
+export function damagePlayer(player, damage) {
+    player.health = Math.max(0, player.health - damage);
+    if (player.health > 0) {
+        return false;
+    }
+    player.alive = false;
+    return true;
+}
+
+/**
+ * Lastima a todos los que siguen vivos fuera de la zona.
+ * @param {Player[]} players Jugadores de la partida.
+ * @param {Zone} zone Zona de la partida.
+ * @param {number} deltaTime Segundos desde la última vez.
+ * @returns {Player[]} Jugadores que la zona eliminó en este momento.
+ */
+export function applyZoneDamage(players, zone, deltaTime) {
+    // Entre más avanza la partida, más duele quedarse afuera.
+    const damage = getCurrentPhase(zone).damagePerSecond * deltaTime;
+    const eliminated = [];
+
+    for (const player of players) {
+        if (player.alive && isOutsideZone(player, zone) && damagePlayer(player, damage)) {
+            eliminated.push(player);
+        }
+    }
+    return eliminated;
 }
