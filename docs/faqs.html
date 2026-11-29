@@ -30,10 +30,33 @@
 
         <section class="controles">
             <h2>Controles</h2>
+            <p class="intro-reglas">En el modo local se juega de a dos en el mismo teclado; en práctica usas las
+                teclas del jugador 1. Cada jugador apunta hacia donde se mueve.</p>
+
+            <h3>Jugador 1</h3>
             <ul class="lista-controles">
                 <li><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>: moverse</li>
-                <li>Mouse: apuntar</li>
-                <li>Click: disparar</li>
+                <li><kbd>Espacio</kbd>: usar</li>
+                <li><kbd>Q</kbd>: cambiar de ranura</li>
+                <li><kbd>E</kbd>: soltar</li>
+            </ul>
+
+            <h3>Jugador 2</h3>
+            <ul class="lista-controles">
+                <li><kbd>Flechas</kbd>: moverse</li>
+                <li><kbd>Enter</kbd>: usar</li>
+                <li><kbd>Shift</kbd> derecho: cambiar de ranura</li>
+                <li><kbd>-</kbd>: soltar</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>Modos de juego</h2>
+            <ul class="lista-modos">
+                <li><strong>Práctica:</strong> juegas solo para probar las armas, los objetos y la zona. No hay
+                    ganador; termina cuando caes.</li>
+                <li><strong>Local:</strong> dos jugadores en el mismo teclado, con la pantalla dividida.</li>
+                <li><strong>Online:</strong> llega pronto.</li>
             </ul>
         </section>
 
@@ -42,16 +65,20 @@
 
             <details class="regla">
                 <summary>Regla 1: Movimiento continuo</summary>
-                <p>Mientras mantengas pulsada una tecla de dirección (W, A, S, D), tu personaje se mueve en esa
+                <p>Mientras mantengas pulsada una tecla de dirección, tu personaje se mueve en esa
                     dirección a velocidad constante. No se pueden atravesar obstáculos ni los límites del mapa: si
                     chocas con algo, te detienes en el punto de contacto.</p>
             </details>
 
             <details class="regla">
                 <summary>Regla 2: Apuntado y disparo</summary>
-                <p>Apuntas con el mouse y disparas con el click principal. El disparo requiere munición disponible
-                    y respetar la cadencia del arma. El proyectil sale desde tu posición hacia donde apuntaste y
-                    avanza hasta impactar o llegar a su alcance máximo.</p>
+                <p>Apuntas hacia donde te mueves; si te quedas quieto, sigues apuntando hacia el mismo lado.
+                    Disparas manteniendo la tecla de usar con un arma en la mano. El disparo requiere munición
+                    disponible y respetar la cadencia del arma. El proyectil sale desde tu posición hacia donde
+                    apuntas y avanza hasta impactar o llegar a su alcance máximo. La escopeta dispara varios
+                    proyectiles en abanico y el cuchillo solo alcanza de cerca, pero no gasta munición.</p>
+                <p>Como con el teclado solo hay 8 direcciones, el juego te ayuda un poco: si un rival está casi
+                    en la dirección en la que apuntas y a tu alcance, el disparo va hacia él.</p>
             </details>
 
             <details class="regla">
@@ -63,7 +90,8 @@
 
             <details class="regla">
                 <summary>Regla 4: Reducción de la zona segura</summary>
-                <p>Cada 90 segundos la zona segura se reduce y su centro se mueve a otra posición. Si estás fuera
+                <p>Cada 90 segundos (45 si juegan menos de 4) la zona segura se va cerrando poco a poco y su centro
+                    se mueve a otra posición. Si estás fuera
                     de la zona pierdes vida de forma continua: 2, 4, 7 y 12 puntos por segundo en las fases 1 a 4.
                     El daño de zona también puede eliminarte.</p>
             </details>
@@ -83,9 +111,13 @@
 
             <details class="regla">
                 <summary>Regla 6: Armerías fijas</summary>
-                <p>Todos empiezan con la misma arma básica. Las demás armas solo se consiguen en las 6 armerías del
-                    mapa, que siempre están en el mismo lugar y se ven en el minimapa. Al pararte sobre una armería
-                    disponible recoges su arma automáticamente; después queda inactiva por 45 segundos.</p>
+                <p>Todos empiezan con la pistola. Las demás armas (rifle, escopeta y cuchillo) solo se consiguen
+                    en las 6 armerías del mapa, que siempre están en el mismo lugar y se ven en el minimapa. Al
+                    pararte sobre una armería disponible recoges su arma automáticamente; después queda inactiva
+                    por 45 segundos.</p>
+                <p>Los botiquines y las granadas salen de 6 puntos de suministro, también fijos, que vuelven a
+                    estar disponibles a los 30 segundos. Si ya tienes esa arma, solo se te recarga la munición, y si
+                    no te queda espacio en el inventario no recoges nada.</p>
             </details>
 
             <details class="regla">
@@ -99,6 +131,27 @@
                 <summary>Regla 8: Zona anunciada</summary>
                 <p>El centro y el radio de la siguiente zona aparecen en el minimapa 20 segundos antes de que
                     empiece a cerrarse, para que puedas decidir con tiempo hacia dónde moverte.</p>
+            </details>
+        </section>
+
+        <section>
+            <h2>Inventario</h2>
+
+            <details class="regla">
+                <summary>Regla 9: Inventario y consumibles</summary>
+                <p>Tienes 4 ranuras y cualquier objeto puede ir en cualquiera. Las armas y el botiquín ocupan una
+                    ranura cada uno; las granadas del mismo tipo se juntan hasta 2 por ranura. Con la tecla de usar
+                    haces lo que corresponda al objeto que tienes en la mano:</p>
+                <ul>
+                    <li>Arma: disparas.</li>
+                    <li>Botiquín: recuperas 40 de vida, sin pasar de 100. No se gasta si ya tienes la vida llena.</li>
+                    <li>Granada: la lanzas hacia donde apuntas. La explosiva hace más daño cuanto más cerca del
+                        centro y la de humo te esconde dentro de una nube por 8 segundos.</li>
+                </ul>
+                <p>La munición no se recarga con una tecla. La pistola trae 9 balas, el rifle 30 y la escopeta 6;
+                    cuando se acaban, solo vuelves a tener balas si recoges esa misma arma otra vez.</p>
+                <p>También puedes soltar el objeto que tienes en la mano. Queda en el piso con su munición y
+                    cualquier otro jugador lo puede recoger; tú no lo vuelves a tomar hasta alejarte.</p>
             </details>
         </section>
     </main>
