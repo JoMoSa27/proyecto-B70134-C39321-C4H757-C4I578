@@ -26,6 +26,12 @@ export const PLAYER_RADIUS = 16;
 /** Velocidad de movimiento en píxeles por segundo (Regla 1). */
 export const PLAYER_SPEED = 220;
 
+/** Segundos que tarda un jugador en llegar a su velocidad o en frenar. */
+export const PLAYER_ACCELERATION_TIME = 0.1;
+
+/** Velocidad de giro del apuntado en radianes por segundo (720°/s). */
+export const PLAYER_TURN_SPEED = Math.PI * 4;
+
 /** Radio de un proyectil, para sus impactos. */
 export const PROJECTILE_RADIUS = 3;
 

@@ -2,7 +2,10 @@
  * Teclado compartido para los dos jugadores locales.
  *
  * Ambos usan solo teclado y apuntan hacia donde se mueven; al quedarse
- * quietos conservan el último ángulo. Las teclas se identifican por
+ * quietos conservan el último ángulo. Como es casi imposible soltar dos
+ * teclas en el mismo instante, al dejar una diagonal se conserva su ángulo
+ * durante DIAGONAL_GRACE_MS: así apuntar en diagonal no salta a derecha o
+ * arriba al soltar. Las teclas se identifican por
  * KeyboardEvent.code (posición física), así funcionan igual con teclado en
  * español o en inglés. Cada jugador solo reacciona a sus propias teclas.
  */
@@ -22,6 +25,15 @@ export interface KeyBindings {
   nextSlot: string;
   /** Soltar el objeto activo. */
   drop: string;
+}
+
+/** Milisegundos que se conserva el ángulo diagonal al soltar una de sus teclas. */
+const DIAGONAL_GRACE_MS = 150;
+
+/** Última diagonal en la que apuntó un jugador. */
+interface DiagonalMemory {
+  angle: number;
+  time: number;
 }
 
 /** Teclas del jugador 1 (lado izquierdo del teclado). */
@@ -48,6 +60,7 @@ export function createKeyboardInput(target: Window, playerId: PlayerId, bindings
   const pressed = new Set<string>();
   let nextSlotRequested = false;
   let dropRequested = false;
+  let lastDiagonal: DiagonalMemory | null = null;
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (!ownKeys.has(event.code)) {
@@ -71,6 +84,7 @@ export function createKeyboardInput(target: Window, playerId: PlayerId, bindings
 
   const read = (): PlayerInput => {
     const input = buildInput(pressed, bindings, nextSlotRequested, dropRequested);
+    lastDiagonal = keepDiagonalAim(input, lastDiagonal, performance.now());
     nextSlotRequested = false;
     dropRequested = false;
     return input;
@@ -103,6 +117,23 @@ function buildInput(pressed: ReadonlySet<string>, bindings: KeyBindings, nextSlo
     selectSlot: nextSlot ? 'next' : null,
     drop,
   };
+}
+
+/**
+ * Recuerda la última diagonal y, si se acaba de soltar, mantiene su ángulo.
+ * @param input Intención recién calculada; se ajusta su aimAngle.
+ * @param memory Última diagonal recordada.
+ * @param now Momento actual en milisegundos.
+ * @returns La diagonal a recordar para la próxima lectura.
+ */
+function keepDiagonalAim(input: PlayerInput, memory: DiagonalMemory | null, now: number): DiagonalMemory | null {
+  if (input.moveX !== 0 && input.moveY !== 0 && input.aimAngle !== null) {
+    return { angle: input.aimAngle, time: now };
+  }
+  if (memory && now - memory.time <= DIAGONAL_GRACE_MS) {
+    input.aimAngle = memory.angle;
+  }
+  return memory;
 }
 
 /**

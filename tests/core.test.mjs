@@ -82,13 +82,34 @@ describe('estado y fin de partida', () => {
 });
 
 describe('movimiento', () => {
-  it('avanza a velocidad constante, también en diagonal', () => {
+  it('acelera de forma gradual y luego va a velocidad constante, también en diagonal', () => {
     const state = runningMatch();
-    const player = state.players[1];
+    const player = state.players[0];
+    const inputs = { [player.id]: { moveX: 1, moveY: 1 } };
+    run(state, 1, inputs);
+    assert.ok(Math.hypot(player.velocityX, player.velocityY) < PLAYER_SPEED, 'no arranca de golpe');
+    run(state, 5, inputs);
     const start = { x: player.x, y: player.y };
-    run(state, 30, { [player.id]: { moveX: 1, moveY: 1 } });
+    run(state, 30, inputs);
     const moved = Math.hypot(player.x - start.x, player.y - start.y);
     assert.ok(Math.abs(moved - PLAYER_SPEED) < 1, `recorrió ${moved}`);
+  });
+
+  it('frena al soltar las teclas', () => {
+    const state = runningMatch();
+    const player = state.players[1];
+    run(state, 10, { [player.id]: { moveY: 1 } });
+    run(state, 5);
+    assert.equal(player.velocityY, 0);
+  });
+
+  it('el apuntado gira de forma gradual, sin saltos', () => {
+    const state = runningMatch();
+    const player = state.players[0];
+    run(state, 1, { [player.id]: { aimAngle: Math.PI } });
+    assert.ok(player.aimAngle > 0 && player.aimAngle < Math.PI, `ángulo ${player.aimAngle}`);
+    run(state, 15, { [player.id]: { aimAngle: Math.PI } });
+    assert.ok(Math.abs(Math.abs(player.aimAngle) - Math.PI) < 1e-9);
   });
 
   it('se detiene en el muro y no sale del mapa', () => {

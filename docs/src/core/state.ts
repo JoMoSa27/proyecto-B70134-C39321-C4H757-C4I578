@@ -113,6 +113,8 @@ function createPlayer(id: string, participant: ParticipantSetup, spawn: Point): 
     controller: participant.controller,
     x: spawn.x,
     y: spawn.y,
+    velocityX: 0,
+    velocityY: 0,
     aimAngle: 0,
     health: PLAYER_MAX_HEALTH,
     inventory: createStartingInventory(),

@@ -158,7 +158,11 @@ export interface Player {
   controller: ControllerId;
   x: number;
   y: number;
-  /** Ángulo de apuntado en radianes. */
+  /** Velocidad horizontal actual en píxeles por segundo (sube y baja de forma gradual). */
+  velocityX: number;
+  /** Velocidad vertical actual en píxeles por segundo. */
+  velocityY: number;
+  /** Ángulo de apuntado en radianes; gira de forma gradual hacia el pedido. */
   aimAngle: number;
   /** Vida actual, de 0 a PLAYER_MAX_HEALTH. */
   health: number;
