@@ -50,6 +50,13 @@ body.pagina-faqs {
   margin-top: 0;
 }
 
+.controles h3 {
+  margin: 16px 0 8px;
+  color: var(--accents);
+  font-family: var(--font-hud);
+  font-size: 1rem;
+}
+
 .lista-controles {
   display: flex;
   flex-wrap: wrap;

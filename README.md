@@ -18,15 +18,26 @@ El juego parte del género *battle royale* en dos dimensiones, pero introduce mo
 
 Las reglas se describen con el nivel de precisión necesario para ser implementadas sin ambigüedad. Los valores numéricos indicados son iniciales y quedarán sujetos a ajuste durante el desarrollo.
 
+### Controles
+
+La partida local se juega entre dos personas en el mismo teclado, con pantalla dividida. No se usa el ratón: cada jugador apunta hacia donde se mueve.
+
+| Acción | Jugador 1 | Jugador 2 |
+|---|---|---|
+| Moverse | `W` `A` `S` `D` | Flechas |
+| Usar el objeto activo (disparar, curarse, lanzar) | `Espacio` | `Enter` |
+| Cambiar de ranura | `Q` | `Shift` derecho |
+| Soltar el objeto activo | `E` | `-` |
+
 ### Regla 1 — Movimiento continuo
 
-Mientras el jugador mantiene pulsada una tecla de dirección (W, A, S, D), su personaje se desplaza en esa dirección a velocidad constante. El servidor recalcula la posición en cada tick de simulación y verifica que el desplazamiento no atraviese obstáculos ni los límites del mapa; si la trayectoria colisiona, el jugador se detiene en el punto de contacto.
+Mientras el jugador mantiene pulsada una tecla de dirección (W, A, S, D para el jugador 1, o las flechas para el jugador 2), su personaje se desplaza en esa dirección a velocidad constante. El servidor recalcula la posición en cada tick de simulación y verifica que el desplazamiento no atraviese obstáculos ni los límites del mapa; si la trayectoria colisiona, el jugador se detiene en el punto de contacto.
 
 **Efecto sobre el estado:** modifica la posición del jugador.
 
 ### Regla 2 — Apuntado y disparo
 
-El jugador apunta con el puntero del ratón y dispara al pulsar el botón principal. El disparo se produce únicamente si el arma equipada tiene munición disponible y si ha transcurrido su intervalo de cadencia desde el disparo anterior. Al dispararse, se genera un **proyectil** con posición inicial en el jugador, dirección hacia el punto apuntado y velocidad propia del arma. El proyectil avanza en cada tick hasta impactar o agotar su alcance máximo.
+El jugador apunta en la dirección en la que se mueve; al quedarse quieto conserva el último ángulo. Dispara mientras mantiene la tecla de usar con un arma en la ranura activa. El disparo se produce únicamente si el arma tiene munición disponible y si ha transcurrido su intervalo de cadencia desde el disparo anterior. Al dispararse, se genera un **proyectil** con posición inicial en el jugador, dirección hacia donde apunta y velocidad propia del arma. El proyectil avanza en cada tick hasta impactar o agotar su alcance máximo. La escopeta lanza varios proyectiles en abanico y el cuchillo solo alcanza a corta distancia y no usa munición.
 
 **Efecto sobre el estado:** reduce en 1 la munición del arma, crea una entidad proyectil, reinicia el temporizador de cadencia y actualiza el ángulo de apuntado del jugador.
 
@@ -58,9 +69,13 @@ Las siguientes reglas constituyen la adaptación del equipo respecto al género 
 
 **En el género de origen**, las armas aparecen en posiciones y con tipos aleatorios, de modo que un jugador afortunado puede obtener ventaja decisiva sobre otro sin que medie ninguna decisión.
 
-**En este juego se elimina esa aleatoriedad.** Todos los jugadores comienzan con el mismo arma básica. Las demás armas solo pueden obtenerse en **armerías**: 6 posiciones fijas del mapa, idénticas en cada partida, visibles permanentemente en el minimapa e identificadas por el arma concreta que proveen. Un jugador que se sitúa sobre una armería disponible recoge su arma de forma automática. Tras ser recogida, la armería queda inactiva durante 45 segundos, transcurridos los cuales vuelve a estar disponible.
+**En este juego se elimina esa aleatoriedad.** Todos los jugadores comienzan con el mismo arma básica, la pistola. Las demás armas solo pueden obtenerse en **armerías**: 6 posiciones fijas del mapa, idénticas en cada partida, visibles permanentemente en el minimapa e identificadas por el arma concreta que proveen (rifle, escopeta o cuchillo). Un jugador que se sitúa sobre una armería disponible recoge su arma de forma automática. Tras ser recogida, la armería queda inactiva durante 45 segundos, transcurridos los cuales vuelve a estar disponible.
 
-**Efecto sobre el estado:** modifica el arma equipada y la munición del jugador; marca la armería como inactiva e inicia su temporizador de reaparición.
+Los botiquines y las granadas se obtienen de la misma forma en 6 **puntos de suministro**, también fijos, que vuelven a estar disponibles 30 segundos después de ser recogidos.
+
+Si el jugador ya tiene el arma de esa armería, solo se le recarga la munición. Si la tiene con la munición completa, no la recoge y la armería sigue disponible para los demás. Si no le queda espacio en el inventario (Regla 9), no recoge nada y recibe un aviso.
+
+**Efecto sobre el estado:** agrega el objeto al inventario del jugador o recarga la munición del arma repetida; marca el punto como inactivo e inicia su temporizador de reaparición.
 
 **Consecuencia de diseño:** el acceso a mejor armamento deja de depender de la suerte y pasa a depender del conocimiento del mapa, de la elección de ruta y de la capacidad de disputar posiciones que todos los jugadores saben valiosas.
 
@@ -79,6 +94,22 @@ El centro y el radio de la **siguiente** fase de la zona se muestran en el minim
 **Efecto sobre el estado:** expone en el estado de partida el centro y radio de la fase siguiente durante la ventana de anuncio.
 
 **Consecuencia de diseño:** el reposicionamiento deja de ser una reacción a un suceso imprevisto y se convierte en una decisión anticipada. Los jugadores pueden optar por desplazarse pronto en busca de posición ventajosa, o permanecer para disputar una armería asumiendo el riesgo. Se elimina el componente de sorpresa que en el género de origen puede eliminar a un jugador por causas ajenas a su desempeño.
+
+---
+
+### Reglas de inventario
+
+### Regla 9: Inventario y consumibles
+
+Cada jugador tiene 4 ranuras libres: cualquier objeto puede ir en cualquier ranura. Las armas y el botiquín ocupan una ranura cada uno; las granadas del mismo tipo se acumulan hasta 2 por ranura. La tecla de cambiar de ranura pasa a la siguiente ranura ocupada, y la tecla de usar actúa según lo que haya en la ranura activa:
+
+- **Arma:** dispara (Regla 2).
+- **Botiquín:** recupera 40 puntos de vida, sin pasar de 100, y deja al jugador ocupado 2 segundos. No se gasta si la vida ya está completa.
+- **Granada:** se lanza hacia donde apunta el jugador. La explosiva daña más cuanto más cerca del centro; la de humo crea una nube que oculta a quien está dentro durante 8 segundos.
+
+El jugador puede soltar el objeto de la ranura activa. El objeto queda en el piso con su munición o su cantidad, y cualquier otro jugador lo puede recoger al pasar encima. Quien lo soltó no lo vuelve a recoger hasta alejarse de él.
+
+**Efecto sobre el estado:** modifica el inventario y la ranura activa del jugador, y agrega o quita objetos del piso.
 
 ---
 
