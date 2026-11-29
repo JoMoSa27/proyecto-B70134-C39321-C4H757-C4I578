@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { PLAYER_RADIUS, PLAYER_SPEED, TICK_DURATION, ZONE_ANNOUNCE_TIME } from '../docs/src/core/config.ts';
+import { createSlot } from '../docs/src/core/items.ts';
 import { applyDamage } from '../docs/src/core/match.ts';
 import { createInitialState, startMatch } from '../docs/src/core/state.ts';
 import { step } from '../docs/src/core/simulation.ts';
@@ -149,5 +150,117 @@ describe('zona segura', () => {
     state.zone.radius = 10;
     run(state, 30);
     assert.ok(Math.abs(state.players[0].health - 98) < 0.01, `vida ${state.players[0].health}`);
+  });
+});
+
+/**
+ * Crea un punto de recogida disponible.
+ * @param itemId Objeto que entrega.
+ * @param position Dónde está.
+ * @returns Punto listo para recoger.
+ */
+function pickupPoint(itemId, position) {
+  return { id: `punto-${itemId}`, position, itemId, available: true, respawnTimeLeft: 0 };
+}
+
+/**
+ * Ticks que hacen falta para que pasen esos segundos.
+ * @param seconds Segundos de simulación.
+ * @returns Cantidad de ticks.
+ */
+function ticksFor(seconds) {
+  return Math.ceil(seconds / TICK_DURATION);
+}
+
+describe('recogida de objetos', () => {
+  it('recoge un arma y la armería vuelve a los 45 s', () => {
+    const state = runningMatch();
+    const player = state.players[0];
+    state.armories = [pickupPoint('rifle', { x: player.x, y: player.y })];
+    run(state, 1);
+    assert.equal(player.inventory[1].itemId, 'rifle');
+    assert.equal(player.inventory[1].ammo, 30);
+    assert.equal(state.armories[0].available, false);
+    assert.ok(state.events.some((event) => event.type === 'pickup' && event.itemId === 'rifle'));
+
+    player.x += 200;
+    run(state, ticksFor(44));
+    assert.equal(state.armories[0].available, false);
+    run(state, ticksFor(1.1));
+    assert.equal(state.armories[0].available, true);
+  });
+
+  it('si ya tiene esa arma, solo le llena la munición', () => {
+    const state = runningMatch();
+    const player = state.players[0];
+    player.inventory[1] = { ...createSlot('rifle'), ammo: 5 };
+    state.armories = [pickupPoint('rifle', { x: player.x, y: player.y })];
+    run(state, 1);
+    assert.equal(player.inventory[1].ammo, 30);
+    assert.equal(player.inventory.filter((slot) => slot?.itemId === 'rifle').length, 1);
+  });
+
+  it('no gasta la armería si ya tiene esa arma llena', () => {
+    const state = runningMatch();
+    const player = state.players[0];
+    state.armories = [pickupPoint('pistol', { x: player.x, y: player.y })];
+    run(state, 1);
+    assert.equal(state.armories[0].available, true);
+  });
+
+  it('junta granadas hasta 2 y la siguiente va en otra ranura', () => {
+    const state = runningMatch();
+    const player = state.players[0];
+    state.supplies = [pickupPoint('frag-grenade', { x: player.x, y: player.y })];
+    run(state, 1);
+    state.supplies[0].available = true;
+    run(state, 1);
+    assert.equal(player.inventory[1].quantity, 2);
+    state.supplies[0].available = true;
+    run(state, 1);
+    assert.equal(player.inventory[2].itemId, 'frag-grenade');
+    assert.equal(player.inventory[2].quantity, 1);
+  });
+
+  it('con el inventario lleno no recoge nada y avisa', () => {
+    const state = runningMatch();
+    const player = state.players[0];
+    player.inventory = [createSlot('pistol'), createSlot('knife'), createSlot('medkit'), createSlot('shotgun')];
+    state.armories = [pickupPoint('rifle', { x: player.x, y: player.y })];
+    run(state, 1);
+    assert.equal(state.armories[0].available, true);
+    assert.ok(state.events.some((event) => event.type === 'inventory-full'));
+  });
+
+  it('el suministro vuelve a los 30 s', () => {
+    const state = runningMatch();
+    const player = state.players[0];
+    state.supplies = [pickupPoint('medkit', { x: player.x, y: player.y })];
+    run(state, 1);
+    player.x += 200;
+    run(state, ticksFor(29));
+    assert.equal(state.supplies[0].available, false);
+    run(state, ticksFor(1.1));
+    assert.equal(state.supplies[0].available, true);
+  });
+
+  it('quien suelta algo no lo recoge hasta alejarse, pero otro sí', () => {
+    const state = runningMatch();
+    const [owner, other] = state.players;
+    state.groundItems = [{ id: 'suelo-1', position: { x: owner.x, y: owner.y }, slot: createSlot('rifle'), droppedBy: owner.id }];
+    run(state, 1);
+    assert.equal(state.groundItems.length, 1);
+
+    owner.x += 200;
+    run(state, 1);
+    assert.equal(state.groundItems[0].droppedBy, null);
+    owner.x -= 200;
+    run(state, 1);
+    assert.equal(state.groundItems.length, 0);
+    assert.equal(owner.inventory[1].itemId, 'rifle');
+
+    state.groundItems = [{ id: 'suelo-2', position: { x: other.x, y: other.y }, slot: createSlot('medkit'), droppedBy: owner.id }];
+    run(state, 1);
+    assert.equal(other.inventory[1].itemId, 'medkit');
   });
 });
