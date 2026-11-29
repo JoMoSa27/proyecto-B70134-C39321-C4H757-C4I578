@@ -112,12 +112,26 @@ body.pagina-juego {
   color: var(--orange);
 }
 
-/* Vida abajo a la izquierda, con barra y texto */
-.estado {
-  grid-column: 1;
+/* Paneles de los jugadores en fila abajo; cada uno con vida, munición y ranuras */
+.paneles-jugadores {
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / 4;
   grid-row: 3;
-  justify-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.estado {
   min-width: 220px;
+}
+
+.estado[hidden] {
+  display: none;
 }
 
 .barra-vida {
@@ -125,12 +139,6 @@ body.pagina-juego {
   height: 14px;
   margin-top: 6px;
   accent-color: var(--orange);
-}
-
-/* Jugador 2 abajo a la derecha, en espejo del jugador 1 */
-.jugador-2 {
-  grid-column: 3;
-  justify-self: end;
 }
 
 /* Ranuras del inventario en fila; la activa se resalta */
@@ -220,7 +228,7 @@ body.pagina-juego {
   .titulo-partida,
   .eliminaciones,
   .zona,
-  .estado,
+  .paneles-jugadores,
   .salidas {
     grid-column: 1;
     grid-row: auto;
