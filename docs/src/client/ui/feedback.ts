@@ -9,6 +9,29 @@
 
 import type { GameEvent, GameState } from '../../core/types.ts';
 
+/** Contexto compartido para generar sonidos. */
+let audioContext: AudioContext | null = null;
+/**
+ * Obtiene el contexto de audio o lo crea si todavía no existe.
+ */
+function getAudioContext(): AudioContext | null {
+  if (audioContext === null) {
+    const AudioContextClass = window.AudioContext;
+
+    if (!AudioContextClass) {
+      return null;
+    }
+
+    audioContext = new AudioContextClass();
+  }
+
+  if (audioContext.state === 'suspended') {
+    void audioContext.resume();
+  }
+
+  return audioContext;
+}
+
 /** Tiempo mínimo entre mensajes iguales para un mismo jugador (segundos). */
 const MESSAGE_COOLDOWN = 1.5;
 
@@ -184,5 +207,84 @@ export function handleGameEvents(events: readonly GameEvent[], state: GameState)
       );
     }
   }
+  for (const event of events) {
+    switch (event.type) {
+      case 'shot':
+        playShotSound();
+        break;
+
+      case 'damage':
+        playDamageSound();
+        break;
+
+      case 'elimination':
+        playEliminationSound();
+        break;
+    }
+  }
 }
 
+/**
+ * Genera un sonido breve mediante un oscilador.
+ * @param startFrequency Frecuencia inicial en Hz.
+ * @param endFrequency Frecuencia final en Hz.
+ * @param duration Duración en segundos.
+ * @param volume Volumen del sonido.
+ */
+function playTone(
+  startFrequency: number,
+  endFrequency: number,
+  duration: number,
+  volume: number
+): void {
+  const context = getAudioContext();
+
+  if (!context) {
+    return;
+  }
+
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+
+  const now = context.currentTime;
+
+  oscillator.type = 'sawtooth';
+  oscillator.frequency.setValueAtTime(startFrequency, now);
+  oscillator.frequency.exponentialRampToValueAtTime(
+    endFrequency,
+    now + duration
+  );
+
+  gain.gain.setValueAtTime(volume, now);
+  gain.gain.exponentialRampToValueAtTime(
+    0.001,
+    now + duration
+  );
+
+  oscillator.connect(gain);
+  gain.connect(context.destination);
+
+  oscillator.start(now);
+  oscillator.stop(now + duration);
+}
+
+/**
+ * Reproduce el sonido de un disparo.
+ */
+function playShotSound(): void {
+  playTone(180, 55, 0.12, 0.12);
+}
+
+/**
+ * Reproduce el sonido de un impacto.
+ */
+function playDamageSound(): void {
+  playTone(420, 100, 0.09, 0.15);
+}
+
+/**
+ * Reproduce el sonido de una eliminación.
+ */
+function playEliminationSound(): void {
+  playTone(650, 180, 0.35, 0.12);
+}
