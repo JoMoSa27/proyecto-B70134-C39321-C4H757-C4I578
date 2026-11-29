@@ -1,0 +1,116 @@
+/*
+ * Teclado compartido para los dos jugadores locales.
+ *
+ * Ambos usan solo teclado y apuntan hacia donde se mueven; al quedarse
+ * quietos conservan el último ángulo. Las teclas se identifican por
+ * KeyboardEvent.code (posición física), así funcionan igual con teclado en
+ * español o en inglés. Cada jugador solo reacciona a sus propias teclas.
+ */
+
+import type { Axis, PlayerId, PlayerInput } from '../../core/types.ts';
+import type { InputSource } from './inputSource.ts';
+
+/** Teclas de un jugador (valores de KeyboardEvent.code). */
+export interface KeyBindings {
+  up: string;
+  down: string;
+  left: string;
+  right: string;
+  /** Usar el objeto activo (disparar, curarse, lanzar). */
+  use: string;
+  /** Pasar a la siguiente ranura ocupada. */
+  nextSlot: string;
+  /** Soltar el objeto activo. */
+  drop: string;
+}
+
+/** Teclas del jugador 1 (lado izquierdo del teclado). */
+export const PLAYER_ONE_KEYS: KeyBindings = {
+  up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD',
+  use: 'Space', nextSlot: 'KeyQ', drop: 'KeyE',
+};
+
+/** Teclas del jugador 2 (flechas y alrededores). */
+export const PLAYER_TWO_KEYS: KeyBindings = {
+  up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
+  use: 'Enter', nextSlot: 'ShiftRight', drop: 'Slash',
+};
+
+/**
+ * Crea la fuente de entrada de teclado de un jugador.
+ * @param target Ventana donde escuchar las teclas.
+ * @param playerId Jugador que controla.
+ * @param bindings Teclas asignadas.
+ * @returns Fuente de entrada lista para el bucle de juego.
+ */
+export function createKeyboardInput(target: Window, playerId: PlayerId, bindings: KeyBindings): InputSource {
+  const ownKeys = new Set(Object.values(bindings));
+  const pressed = new Set<string>();
+  let nextSlotRequested = false;
+  let dropRequested = false;
+
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (!ownKeys.has(event.code)) {
+      return;
+    }
+    event.preventDefault();
+    pressed.add(event.code);
+    if (!event.repeat) {
+      nextSlotRequested ||= event.code === bindings.nextSlot;
+      dropRequested ||= event.code === bindings.drop;
+    }
+  };
+  const onKeyUp = (event: KeyboardEvent): void => {
+    pressed.delete(event.code);
+  };
+  const onBlur = (): void => pressed.clear();
+
+  target.addEventListener('keydown', onKeyDown);
+  target.addEventListener('keyup', onKeyUp);
+  target.addEventListener('blur', onBlur);
+
+  const read = (): PlayerInput => {
+    const input = buildInput(pressed, bindings, nextSlotRequested, dropRequested);
+    nextSlotRequested = false;
+    dropRequested = false;
+    return input;
+  };
+  const dispose = (): void => {
+    target.removeEventListener('keydown', onKeyDown);
+    target.removeEventListener('keyup', onKeyUp);
+    target.removeEventListener('blur', onBlur);
+  };
+  return { playerId, read, dispose };
+}
+
+/**
+ * Traduce las teclas presionadas a una intención.
+ * @param pressed Teclas presionadas en este momento.
+ * @param bindings Teclas del jugador.
+ * @param nextSlot Si se pidió cambiar de ranura desde la última lectura.
+ * @param drop Si se pidió soltar desde la última lectura.
+ * @returns Intención del jugador para el tick.
+ */
+function buildInput(pressed: ReadonlySet<string>, bindings: KeyBindings, nextSlot: boolean, drop: boolean): PlayerInput {
+  const moveX = toAxis(pressed.has(bindings.left), pressed.has(bindings.right));
+  const moveY = toAxis(pressed.has(bindings.up), pressed.has(bindings.down));
+  const isMoving = moveX !== 0 || moveY !== 0;
+  return {
+    moveX,
+    moveY,
+    aimAngle: isMoving ? Math.atan2(moveY, moveX) : null,
+    use: pressed.has(bindings.use),
+    selectSlot: nextSlot ? 'next' : null,
+    drop,
+  };
+}
+
+/**
+ * Combina dos teclas opuestas en un eje.
+ * @param negative Tecla hacia el lado negativo presionada.
+ * @param positive Tecla hacia el lado positivo presionada.
+ * @returns -1, 0 o 1 (0 si están las dos o ninguna).
+ */
+function toAxis(negative: boolean, positive: boolean): Axis {
+  return ((positive ? 1 : 0) - (negative ? 1 : 0)) as Axis;
+}
