@@ -1,4 +1,4 @@
-/* Estilos para la página juego.html (maqueta del tablero, sin JavaScript todavía) */
+/* Estilos para la página juego.html: tablero dibujado por JavaScript y HUD encima */
 
 .pagina-juego {
   --panel: rgb(20 26 12 / 88%);
@@ -26,37 +26,17 @@ body.pagina-juego {
   overflow: hidden;
 }
 
-/* Tablero simulado con una cuadrícula mientras el canvas está vacío */
+/* Tablero: el canvas conserva su proporción 16:9 y la cuadrícula queda de fondo */
 .tablero {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: contain;
   background:
     repeating-linear-gradient(0deg, transparent 0 59px, rgb(156 175 136 / 18%) 59px 60px),
     repeating-linear-gradient(90deg, transparent 0 59px, rgb(156 175 136 / 18%) 59px 60px),
     radial-gradient(circle at 50% 50%, var(--background), var(--dark-background) 80%);
-}
-
-/* Jugador simulado en el centro del tablero */
-.pantalla-juego::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 28px;
-  height: 28px;
-  margin: -14px 0 0 -14px;
-  background: var(--text);
-  border: 4px solid var(--orange);
-  border-radius: 50%;
-  animation: pulso 1.6s var(--ease) infinite alternate;
-}
-
-@keyframes pulso {
-  to {
-    box-shadow: 0 0 0 14px rgb(232 117 26 / 0%), 0 0 18px var(--orange);
-  }
 }
 
 .titulo-partida {
@@ -147,61 +127,53 @@ body.pagina-juego {
   accent-color: var(--orange);
 }
 
-/* Armas en fila abajo */
-.armas {
-  grid-column: 2;
-  grid-row: 3;
-  justify-self: center;
+/* Jugador 2 abajo a la derecha, en espejo del jugador 1 */
+.jugador-2 {
+  grid-column: 3;
+  justify-self: end;
 }
 
-.armas ul {
+/* Ranuras del inventario en fila; la activa se resalta */
+.hud .ranuras {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.armas li {
-  padding: 4px 10px;
+.ranuras li {
+  padding: 2px 8px;
+  font-family: var(--font-hud);
+  font-size: 0.85rem;
   background: var(--dark-background);
   border: 2px solid var(--linea);
   border-radius: var(--radio);
 }
 
-.armas li:first-child {
+.ranuras li.activa {
   border-color: var(--orange);
 }
 
-/* Controles táctiles abajo a la derecha */
-.controles-tactiles {
-  grid-column: 3;
-  grid-row: 3;
-  justify-self: end;
+.ranuras li.vacia {
+  color: var(--texto-suave);
 }
 
-.controles-tactiles p + p {
+.hud .teclas {
   margin-top: 8px;
+  font-size: 0.75rem;
+  color: var(--texto-suave);
 }
 
-.controles-tactiles button {
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 16px;
-  color: var(--text);
+.teclas kbd {
+  padding: 0 4px;
   font-family: var(--font-hud);
-  background: var(--dark-background);
-  border: 2px solid var(--accents);
-  border-radius: var(--radio);
-  cursor: pointer;
-  transition: background-color var(--dur) var(--ease),
-    color var(--dur) var(--ease);
+  border: 1px solid var(--linea);
+  border-radius: 4px;
 }
 
-.controles-tactiles button:hover {
-  color: var(--dark-background);
-  background: var(--accents);
-}
-
-/* Enlaces para simular el flujo de la partida */
+/* Salida de la partida */
 .salidas {
   position: relative;
   z-index: 1;
@@ -249,8 +221,6 @@ body.pagina-juego {
   .eliminaciones,
   .zona,
   .estado,
-  .armas,
-  .controles-tactiles,
   .salidas {
     grid-column: 1;
     grid-row: auto;
