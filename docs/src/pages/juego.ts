@@ -8,7 +8,7 @@ import type { GameEvent, GameState, Player } from '../core/types.ts';
 import { onDocumentReady, requireElement } from '../client/dom.ts';
 import { createGameLoop } from '../client/gameLoop.ts';
 import { readInputs, type InputSource } from '../client/input/inputSource.ts';
-import { createKeyboardInput, PLAYER_ONE_KEYS, PLAYER_TWO_KEYS } from '../client/input/keyboard.ts';
+import { createKeyboardInput, KEYS_BY_CONTROLLER } from '../client/input/keyboard.ts';
 import { createHud, type HudRenderer } from '../client/rendering/hud.ts';
 import { renderMinimap } from '../client/rendering/minimap.ts';
 import { renderFrame } from '../client/rendering/renderer.ts';
@@ -47,10 +47,9 @@ function startGamePage(): void {
 function createLocalInputSources(players: readonly Player[]): InputSource[] {
   const sources: InputSource[] = [];
   for (const player of players) {
-    if (player.controller === 'local-1') {
-      sources.push(createKeyboardInput(window, player.id, PLAYER_ONE_KEYS));
-    } else if (player.controller === 'local-2') {
-      sources.push(createKeyboardInput(window, player.id, PLAYER_TWO_KEYS));
+    const bindings = KEYS_BY_CONTROLLER[player.controller];
+    if (bindings) {
+      sources.push(createKeyboardInput(window, player.id, bindings));
     }
   }
   return sources;

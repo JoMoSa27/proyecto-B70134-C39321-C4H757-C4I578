@@ -15,5 +15,5 @@ import type { GameEvent, GameState } from '../../core/types.ts';
  * @param _state Estado de la partida (para nombres y posiciones).
  */
 export function handleGameEvents(_events: readonly GameEvent[], _state: GameState): void {
-  // TODO(Jordan): ver "Jordan, tarea 3" en ARQUITECTURA.md.
+  // TODO(Jordan): ver "Jordan, tarea 1" en ARQUITECTURA.md.
 }

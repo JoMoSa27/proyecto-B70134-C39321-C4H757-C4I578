@@ -13,5 +13,5 @@ import type { GameState } from '../../core/types.ts';
  * @param _state Estado de la partida (solo lectura).
  */
 export function updateEliminatedOverlay(_state: GameState): void {
-  // TODO(Jordan): ver "Jordan, tarea 4" en ARQUITECTURA.md.
+  // TODO(Jordan): ver "Jordan, tarea 3" en ARQUITECTURA.md.
 }

@@ -1,6 +1,6 @@
 /*
  * Minimapa (Reglas 6, 7 y 8).
- * Responsable: Jordan.
+ * Responsable: Alejandro.
  *
  * Debe mostrar: el mapa escalado, las 6 armerías siempre, la zona actual,
  * la siguiente zona cuando zone.nextCenter no es null, los jugadores locales
@@ -15,5 +15,5 @@ import type { GameState } from '../../core/types.ts';
  * @param _state Estado de la partida (solo lectura).
  */
 export function renderMinimap(_context: CanvasRenderingContext2D, _state: GameState): void {
-  // TODO(Jordan): ver "Jordan, tarea 2" en ARQUITECTURA.md.
+  // TODO(Alejandro): ver "Alejandro, tarea 3" en ARQUITECTURA.md.
 }

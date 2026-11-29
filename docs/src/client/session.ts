@@ -12,6 +12,7 @@ const RESULTS_KEY = 'war-battle:match-results';
 
 /** Configuración usada si se abre juego.html sin pasar por el lobby. */
 export const DEFAULT_SETUP: MatchSetup = {
+  mode: 'local',
   participants: [
     { name: 'Jugador_01', controller: 'local-1' },
     { name: 'Jugador_02', controller: 'local-2' },

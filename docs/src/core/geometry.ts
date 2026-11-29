@@ -49,3 +49,38 @@ export function circleIntersectsRect(center: Point, radius: number, rect: Rect):
 export function isInsideCircle(point: Point, center: Point, radius: number): boolean {
   return distance(point, center) <= radius;
 }
+
+/**
+ * Lleva un ángulo al intervalo (-π, π].
+ * @param angle Ángulo en radianes.
+ * @returns El mismo ángulo normalizado.
+ */
+export function normalizeAngle(angle: number): number {
+  const turn = Math.PI * 2;
+  return angle - turn * Math.ceil((angle - Math.PI) / turn);
+}
+
+/**
+ * Diferencia más corta para ir de un ángulo a otro.
+ * @param from Ángulo inicial.
+ * @param to Ángulo final.
+ * @returns Diferencia en (-π, π]; positiva es sentido horario.
+ */
+export function angleDifference(from: number, to: number): number {
+  return normalizeAngle(to - from);
+}
+
+/**
+ * Gira un ángulo hacia otro sin pasar de un máximo.
+ * @param current Ángulo actual.
+ * @param target Ángulo deseado.
+ * @param maxStep Giro máximo permitido.
+ * @returns Ángulo tras girar.
+ */
+export function rotateTowards(current: number, target: number, maxStep: number): number {
+  const difference = angleDifference(current, target);
+  if (Math.abs(difference) <= maxStep) {
+    return target;
+  }
+  return normalizeAngle(current + Math.sign(difference) * maxStep);
+}

@@ -3,7 +3,7 @@
  * Responsable: Jordan.
  *
  * Versión base con figuras simples, hecha por Josué para ver la partida.
- * Jordan la completa (ver "Jordan, tarea 1" en ARQUITECTURA.md) sin
+ * Jordan la completa (ver "Jordan, tarea 4" en ARQUITECTURA.md) sin
  * cambiar la firma de renderFrame. Solo lee el estado.
  */
 

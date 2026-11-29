@@ -14,5 +14,5 @@ import type { MatchResults } from '../../core/types.ts';
  * @param _results Resumen de la partida, o null si no hay partida terminada.
  */
 export function renderResults(_results: MatchResults | null): void {
-  // TODO(Jordan): ver "Jordan, tarea 5" en ARQUITECTURA.md.
+  // TODO(Jordan): ver "Jordan, tarea 2" en ARQUITECTURA.md.
 }

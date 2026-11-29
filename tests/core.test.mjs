@@ -31,7 +31,7 @@ const IDLE = { moveX: 0, moveY: 0, aimAngle: null, use: false, selectSlot: null,
  */
 function runningMatch(count = 2) {
   const participants = Array.from({ length: count }, (_, index) => ({ name: `J${index + 1}`, controller: 'local-1' }));
-  const state = createInitialState({ participants }, () => 0.999, TEST_MAP);
+  const state = createInitialState({ mode: 'local', participants }, () => 0.999, TEST_MAP);
   state.players.forEach((player, index) => Object.assign(player, TEST_MAP.spawnPoints[index]));
   startMatch(state);
   return state;
@@ -52,7 +52,7 @@ function run(state, ticks, inputsById = {}) {
 
 describe('estado y fin de partida', () => {
   it('empieza en espera, con pistola y vida completa', () => {
-    const state = createInitialState({ participants: [{ name: 'A', controller: 'local-1' }, { name: 'B', controller: 'local-2' }] });
+    const state = createInitialState({ mode: 'local', participants: [{ name: 'A', controller: 'local-1' }, { name: 'B', controller: 'local-2' }] });
     assert.equal(state.status, 'waiting');
     assert.equal(state.players[0].inventory[0].itemId, 'pistol');
     assert.equal(state.players[0].health, 100);
@@ -82,14 +82,54 @@ describe('estado y fin de partida', () => {
   });
 });
 
+describe('modo práctica', () => {
+  it('con un solo jugador la partida sigue y termina solo cuando muere', () => {
+    const state = createInitialState({ mode: 'practice', participants: [{ name: 'Ana', controller: 'local-1' }] }, () => 0.999, TEST_MAP);
+    startMatch(state);
+    run(state, 30);
+    assert.equal(state.status, 'running');
+    applyDamage(state, state.players[0], 100, null, 'zone');
+    run(state, 1);
+    assert.equal(state.status, 'finished');
+    assert.equal(state.winnerId, null);
+    assert.equal(state.isDraw, false);
+    assert.equal(state.results.rows[0].placement, 1);
+  });
+
+  it('fuera de la práctica se necesitan al menos 2 jugadores', () => {
+    assert.throws(() => createInitialState({ mode: 'local', participants: [{ name: 'Ana', controller: 'local-1' }] }));
+  });
+});
+
 describe('movimiento', () => {
-  it('avanza a velocidad constante, también en diagonal', () => {
+  it('acelera de forma gradual y luego va a velocidad constante, también en diagonal', () => {
     const state = runningMatch();
-    const player = state.players[1];
+    const player = state.players[0];
+    const inputs = { [player.id]: { moveX: 1, moveY: 1 } };
+    run(state, 1, inputs);
+    assert.ok(Math.hypot(player.velocityX, player.velocityY) < PLAYER_SPEED, 'no arranca de golpe');
+    run(state, 5, inputs);
     const start = { x: player.x, y: player.y };
-    run(state, 30, { [player.id]: { moveX: 1, moveY: 1 } });
+    run(state, 30, inputs);
     const moved = Math.hypot(player.x - start.x, player.y - start.y);
     assert.ok(Math.abs(moved - PLAYER_SPEED) < 1, `recorrió ${moved}`);
+  });
+
+  it('frena al soltar las teclas', () => {
+    const state = runningMatch();
+    const player = state.players[1];
+    run(state, 10, { [player.id]: { moveY: 1 } });
+    run(state, 5);
+    assert.equal(player.velocityY, 0);
+  });
+
+  it('el apuntado gira de forma gradual, sin saltos', () => {
+    const state = runningMatch();
+    const player = state.players[0];
+    run(state, 1, { [player.id]: { aimAngle: Math.PI } });
+    assert.ok(player.aimAngle > 0 && player.aimAngle < Math.PI, `ángulo ${player.aimAngle}`);
+    run(state, 15, { [player.id]: { aimAngle: Math.PI } });
+    assert.ok(Math.abs(Math.abs(player.aimAngle) - Math.PI) < 1e-9);
   });
 
   it('se detiene en el muro y no sale del mapa', () => {
@@ -106,11 +146,11 @@ describe('disparo e impactos', () => {
     const state = runningMatch();
     const [shooter, target] = state.players;
     run(state, 1, { [shooter.id]: { use: true, aimAngle: 0 } });
-    assert.equal(shooter.inventory[0].ammo, 59);
+    assert.equal(shooter.inventory[0].ammo, 8);
     run(state, 2, { [shooter.id]: { use: true } });
-    assert.equal(shooter.inventory[0].ammo, 59, 'la cadencia impide el segundo disparo');
+    assert.equal(shooter.inventory[0].ammo, 8, 'la cadencia impide el segundo disparo');
     run(state, 30);
-    assert.equal(target.health, 88);
+    assert.equal(target.health, 80);
     assert.equal(state.projectiles.length, 0);
   });
 
@@ -122,6 +162,25 @@ describe('disparo e impactos', () => {
     run(state, 10);
     assert.equal(state.projectiles.length, 0);
     assert.equal(state.players[0].health, 100);
+  });
+
+  it('la asistencia de puntería corrige un apuntado casi alineado', () => {
+    const state = runningMatch();
+    const [shooter, target] = state.players;
+    target.y += 40;
+    run(state, 1, { [shooter.id]: { use: true } });
+    run(state, 30);
+    assert.equal(target.health, 80);
+  });
+
+  it('la asistencia no apunta a quien está en el humo', () => {
+    const state = runningMatch();
+    const [shooter, target] = state.players;
+    target.y += 40;
+    state.smokeClouds.push({ id: 'humo', position: { x: target.x, y: target.y }, radius: 100, timeLeft: 10 });
+    run(state, 1, { [shooter.id]: { use: true } });
+    run(state, 30);
+    assert.equal(target.health, 100);
   });
 
   it('sin munición no dispara y avisa', () => {

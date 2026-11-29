@@ -2,7 +2,9 @@
  * Uso del objeto de la ranura activa (Regla 2).
  *
  * Mientras el jugador mantiene "usar" y su useCooldown llegó a 0:
- * - arma: dispara (este archivo);
+ * - arma: dispara (este archivo), con una asistencia de puntería leve:
+ *   si un rival visible está a menos de AIM_ASSIST_ANGLE de donde se
+ *   apunta y dentro del alcance, el disparo va hacia él;
  * - botiquín: useMedkit() de consumables.ts;
  * - granada: throwGrenade() de grenades.ts.
  *
@@ -10,10 +12,11 @@
  * Emite: 'shot', 'out-of-ammo'.
  */
 
-import { PLAYER_RADIUS } from '../config.ts';
+import { AIM_ASSIST_ANGLE, PLAYER_RADIUS } from '../config.ts';
 import { emitEvent } from '../events.ts';
 import { getItem, isWeapon } from '../items.ts';
-import { isAlive } from '../queries.ts';
+import { angleDifference, distance } from '../geometry.ts';
+import { isAlive, isInSmoke } from '../queries.ts';
 import { createEntityId } from '../state.ts';
 import type { GameState, InventorySlot, Player, PlayerInputs, WeaponDefinition } from '../types.ts';
 import { useMedkit } from './consumables.ts';
@@ -74,10 +77,50 @@ function fireWeapon(state: GameState, player: Player, slot: InventorySlot, weapo
   if (slot.ammo !== null) {
     slot.ammo -= 1;
   }
-  for (const angle of getShotAngles(player.aimAngle, weapon)) {
+  for (const angle of getShotAngles(getAssistedAim(state, player, weapon), weapon)) {
     spawnProjectile(state, player, weapon, angle);
   }
   emitEvent(state, { type: 'shot', playerId: player.id, itemId: weapon.id });
+}
+
+/**
+ * Ángulo final del disparo: el del jugador, o el del rival más alineado si
+ * está dentro de la asistencia de puntería.
+ * @param state Estado de la partida.
+ * @param shooter Jugador que dispara.
+ * @param weapon Definición del arma.
+ * @returns Ángulo hacia donde sale el disparo.
+ */
+function getAssistedAim(state: GameState, shooter: Player, weapon: WeaponDefinition): number {
+  let bestAngle = shooter.aimAngle;
+  let bestDifference = AIM_ASSIST_ANGLE;
+  for (const target of state.players) {
+    if (!canBeTargeted(state, shooter, target, weapon.range)) {
+      continue;
+    }
+    const angle = Math.atan2(target.y - shooter.y, target.x - shooter.x);
+    const difference = Math.abs(angleDifference(shooter.aimAngle, angle));
+    if (difference <= bestDifference) {
+      bestAngle = angle;
+      bestDifference = difference;
+    }
+  }
+  return bestAngle;
+}
+
+/**
+ * Indica si un jugador puede recibir asistencia de puntería.
+ * @param state Estado de la partida.
+ * @param shooter Jugador que dispara.
+ * @param target Posible objetivo.
+ * @param range Alcance del arma.
+ * @returns Verdadero si es un rival vivo, visible y al alcance.
+ */
+function canBeTargeted(state: GameState, shooter: Player, target: Player, range: number): boolean {
+  return target.id !== shooter.id
+    && isAlive(target)
+    && distance(shooter, target) <= range + PLAYER_RADIUS
+    && !isInSmoke(state, target);
 }
 
 /**
