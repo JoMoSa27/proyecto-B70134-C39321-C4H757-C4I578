@@ -1,6 +1,6 @@
 /*
  * Cámaras y pantalla dividida.
- * Responsable: Jordan (versión inicial de Josué para probar el bucle).
+ * Hecho por Josué; Jordan lo puede ajustar si cambia el dibujo.
  */
 
 import type { Point, Rect } from '../../core/types.ts';

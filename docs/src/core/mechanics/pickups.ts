@@ -1,6 +1,7 @@
 /*
  * Armerías, suministros y objetos en el suelo (Regla 6 e inventario).
- * Responsable: Jean. Guía paso a paso en ARQUITECTURA.md.
+ * Responsables: Jean (updatePickups, a partir de su armories.js) y
+ * Alejandro (updateDrops). Guía paso a paso en ARQUITECTURA.md.
  *
  * updateDrops: si input.drop y la ranura activa tiene algo, moverlo a un
  * GroundItem en la posición del jugador y vaciar la ranura.
@@ -30,7 +31,7 @@ import type { GameState, PlayerInputs } from '../types.ts';
  * @param _inputs Entrada de cada jugador en este tick.
  */
 export function updateDrops(_state: GameState, _inputs: PlayerInputs): void {
-  // TODO(Jean): ver "Jean, tarea 2" en ARQUITECTURA.md.
+  // TODO(Alejandro): ver "Alejandro, tarea 2" en ARQUITECTURA.md.
 }
 
 /**
