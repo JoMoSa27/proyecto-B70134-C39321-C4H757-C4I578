@@ -9,6 +9,7 @@ import { describe, it } from 'node:test';
 import { PLAYER_RADIUS, PLAYER_SPEED, TICK_DURATION, ZONE_ANNOUNCE_TIME } from '../docs/src/core/config.ts';
 import { createSlot } from '../docs/src/core/items.ts';
 import { applyDamage } from '../docs/src/core/match.ts';
+import { updateHunterMark } from '../docs/src/core/mechanics/hunterMark.ts';
 import { createInitialState, startMatch } from '../docs/src/core/state.ts';
 import { step } from '../docs/src/core/simulation.ts';
 
@@ -358,5 +359,84 @@ describe('soltar objetos', () => {
     assert.equal(state.groundItems.length, 0);
     assert.equal(other.inventory[1].itemId, 'rifle');
     assert.equal(other.inventory[1].ammo, 7);
+  });
+});
+
+/**
+ * Crea una partida con varios jugadores en el mapa normal.
+ * @param count Jugadores.
+ * @returns Estado en curso.
+ */
+function bigMatch(count) {
+  const participants = Array.from({ length: count }, (_, index) => ({ name: `J${index + 1}`, controller: 'local-1' }));
+  const state = createInitialState({ mode: 'local', participants }, () => 0.5);
+  startMatch(state);
+  return state;
+}
+
+/**
+ * Hace que un jugador elimine a otro y revisa la marca, como en un tick.
+ * @param state Estado de la partida.
+ * @param killer Quien elimina.
+ * @param target Quien cae.
+ */
+function eliminate(state, killer, target) {
+  state.events = [];
+  applyDamage(state, target, 1000, killer.id, 'projectile');
+  updateHunterMark(state);
+}
+
+describe('marca del cazador', () => {
+  it('no hay marca mientras nadie tenga eliminaciones', () => {
+    const state = bigMatch(4);
+    run(state, 30);
+    assert.equal(state.hunterId, null);
+  });
+
+  it('aparece con la primera eliminación y avisa una sola vez', () => {
+    const state = bigMatch(4);
+    const [a, , , d] = state.players;
+    eliminate(state, a, d);
+    assert.equal(state.hunterId, a.id);
+    assert.ok(state.events.some((event) => event.type === 'hunter-changed' && event.hunterId === a.id));
+    state.events = [];
+    updateHunterMark(state);
+    assert.ok(!state.events.some((event) => event.type === 'hunter-changed'));
+  });
+
+  it('pasa a quien iguala al cazador y no se devuelve sola', () => {
+    const state = bigMatch(5);
+    const [a, b, , d, e] = state.players;
+    eliminate(state, a, d);
+    eliminate(state, b, e);
+    assert.equal(state.hunterId, b.id);
+    for (let index = 0; index < 30; index += 1) {
+      state.events = [];
+      updateHunterMark(state);
+    }
+    assert.equal(state.hunterId, b.id);
+  });
+
+  it('no queda en un eliminado: pasa al vivo con más eliminaciones', () => {
+    const state = bigMatch(5);
+    const [a, b, c, d, e] = state.players;
+    eliminate(state, a, d);
+    eliminate(state, a, e);
+    eliminate(state, b, c);
+    assert.equal(state.hunterId, a.id);
+    state.events = [];
+    applyDamage(state, a, 1000, null, 'zone');
+    updateHunterMark(state);
+    assert.equal(state.hunterId, b.id);
+  });
+
+  it('se quita si ningún vivo tiene eliminaciones', () => {
+    const state = bigMatch(3);
+    const [a, , c] = state.players;
+    eliminate(state, a, c);
+    state.events = [];
+    applyDamage(state, a, 1000, null, 'zone');
+    updateHunterMark(state);
+    assert.equal(state.hunterId, null);
   });
 });
