@@ -15,6 +15,7 @@ export const PHASE_DURATION = 90;
 export const SHORT_PHASE_DURATION = 45;
 export const MIN_PLAYERS_FOR_FULL_TIME = 4;
 export const SHRINK_DURATION = 10;
+export const ANNOUNCE_TIME = 20;
 
 /**
  * Dice cuánto dura cada fase según cuántos juegan.
@@ -105,6 +106,48 @@ export function startNextPhase(zone, playerCount) {
         timeLeft: SHRINK_DURATION,
     };
     zone.phaseTimeLeft = isLastPhase(zone) ? 0 : getPhaseDuration(playerCount);
+    clearAnnouncement(zone);
+}
+
+/**
+ * Revisa si ya es momento de avisar a dónde va la siguiente zona.
+ * @param {Zone} zone Zona de la partida.
+ * @returns {boolean} Verdadero si faltan 20 segundos o menos.
+ */
+export function isAnnouncing(zone) {
+    return !isLastPhase(zone) && zone.phaseTimeLeft <= ANNOUNCE_TIME;
+}
+
+/**
+ * Muestra el centro y el radio de la siguiente zona.
+ * @param {Zone} zone Zona de la partida.
+ */
+export function announceNextPhase(zone) {
+    const next = ZONE_PHASES[zone.phase];
+    zone.nextCenter = { ...next.center };
+    zone.nextRadius = next.radius;
+}
+
+/**
+ * Esconde de nuevo la siguiente zona.
+ * @param {Zone} zone Zona de la partida.
+ */
+export function clearAnnouncement(zone) {
+    zone.nextCenter = null;
+    zone.nextRadius = null;
+}
+
+/**
+ * Avisa la siguiente zona solo durante los últimos 20 segundos.
+ * @param {Zone} zone Zona de la partida.
+ */
+export function updateAnnouncement(zone) {
+    // Así los jugadores tienen tiempo de decidir hacia dónde ir.
+    if (isAnnouncing(zone)) {
+        announceNextPhase(zone);
+    } else {
+        clearAnnouncement(zone);
+    }
 }
 
 /**
@@ -145,5 +188,7 @@ export function updateZoneTimer(zone, deltaTime, playerCount) {
     zone.phaseTimeLeft = Math.max(0, zone.phaseTimeLeft - deltaTime);
     if (zone.phaseTimeLeft === 0) {
         startNextPhase(zone, playerCount);
+        return;
     }
+    updateAnnouncement(zone);
 }
