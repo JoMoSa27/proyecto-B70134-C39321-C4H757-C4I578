@@ -7,14 +7,12 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { renderMinimap } from '../docs/src/client/rendering/minimap.ts';
-import { PLAYER_RADIUS, PLAYER_SPEED, TICK_DURATION, ZONE_ANNOUNCE_TIME } from '../docs/src/core/config.ts';
-import { createSlot } from '../docs/src/core/items.ts';
+import { PLAYER_RADIUS, PLAYER_SPEED, TICK_DURATION, ZONE_ANNOUNCE_TIME, GRENADE_THROW_COOLDOWN  } from '../docs/src/core/config.ts';
+import { createSlot, ITEMS } from '../docs/src/core/items.ts';
 import { applyDamage } from '../docs/src/core/match.ts';
 import { updateHunterMark } from '../docs/src/core/mechanics/hunterMark.ts';
 import { createInitialState, startMatch } from '../docs/src/core/state.ts';
 import { step } from '../docs/src/core/simulation.ts';
-import { GRENADE_THROW_COOLDOWN } from '../docs/src/core/config.ts';
-import { ITEMS, createSlot } from '../docs/src/core/items.ts';
 import { throwGrenade, updateGrenades, updateSmokeClouds } from '../docs/src/core/mechanics/grenades.ts';
 
 /** Mapa pequeño sin obstáculos salvo un muro, para pruebas. */
@@ -387,7 +385,8 @@ describe('granadas', () => {
     assert.equal(state.smokeClouds.length, 0);
   });
 });
- * Crea un punto de recogida disponible.
+
+ /** Crea un punto de recogida disponible.
  * @param itemId Objeto que entrega.
  * @param position Dónde está.
  * @returns Punto listo para recoger.
