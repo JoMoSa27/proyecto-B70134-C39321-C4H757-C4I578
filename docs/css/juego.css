@@ -241,3 +241,33 @@ body.pagina-juego {
   }
 }
 
+
+/* Capa visual para el destello */
+.pantalla-juego::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: transparent;
+  z-index: 2;
+}
+
+.pantalla-juego.destello-dano::after {
+  animation: damage-flash 200ms ease-out;
+}
+
+@keyframes damage-flash {
+  0% {
+    background-color: rgb(255 0 0 / 35%);
+  }
+
+  100% {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pantalla-juego.destello-dano::after {
+    animation: none;
+  }
+}

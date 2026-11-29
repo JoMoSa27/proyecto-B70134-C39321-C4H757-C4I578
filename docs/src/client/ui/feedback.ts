@@ -215,6 +215,7 @@ export function handleGameEvents(events: readonly GameEvent[], state: GameState)
 
       case 'damage':
         playDamageSound();
+        showDamageFlash();
         break;
 
       case 'elimination':
@@ -287,4 +288,36 @@ function playDamageSound(): void {
  */
 function playEliminationSound(): void {
   playTone(650, 180, 0.35, 0.12);
+}
+/**
+ * Muestra un destello visual cuando un jugador recibe daño.
+ */
+function showDamageFlash(): void {
+  const reducedMotion = window.matchMedia(
+    '(prefers-reduced-motion: reduce)'
+  ).matches;
+
+  if (reducedMotion) {
+    return;
+  }
+
+  const screen = document.querySelector<HTMLElement>('.pantalla-juego');
+
+  if (!screen) {
+    return;
+  }
+
+  screen.classList.remove('destello-dano');
+
+  void screen.offsetWidth;
+
+  screen.classList.add('destello-dano');
+
+  screen.addEventListener(
+    'animationend',
+    () => {
+      screen.classList.remove('destello-dano');
+    },
+    { once: true }
+  );
 }

@@ -23,6 +23,8 @@ const COLORS = {
   player: ['#E8751A', '#9CAF88'],
   eliminated: '#5C5F55',
   divider: '#141A0C',
+  grenade: '#D6B85A',
+  grenadeOutline: '#343A24',
 };
 
 /**
@@ -73,6 +75,7 @@ function drawWorld(context: CanvasRenderingContext2D, state: GameState, _camera:
   state.armories.forEach((point) => drawCircle(context, point.position.x, point.position.y, PICKUP_RADIUS, point.available ? COLORS.armory : COLORS.eliminated));
   state.supplies.forEach((point) => drawCircle(context, point.position.x, point.position.y, PICKUP_RADIUS / 2, point.available ? COLORS.supply : COLORS.eliminated));
   state.projectiles.forEach((projectile) => drawCircle(context, projectile.x, projectile.y, 3, COLORS.projectile));
+  state.grenades.forEach((grenade) => {drawGrenade(context, grenade);});
   state.players.forEach((player, index) => drawPlayer(context, player, index));
 }
 
@@ -105,6 +108,28 @@ function drawPlayer(context: CanvasRenderingContext2D, player: Player, index: nu
   context.moveTo(player.x, player.y);
   context.lineTo(player.x + Math.cos(player.aimAngle) * PLAYER_RADIUS * 1.6, player.y + Math.sin(player.aimAngle) * PLAYER_RADIUS * 1.6);
   context.stroke();
+}
+
+/**
+ * Dibuja una granada en vuelo.
+ * @param context Contexto 2D del canvas.
+ * @param grenade Granada que se va a dibujar.
+ */
+function drawGrenade(
+    context: CanvasRenderingContext2D,
+    grenade: GameState['grenades'][number]
+): void {
+
+    const { x, y } = grenade;
+
+    // Sombra de la granada.
+    drawCircle(context, x + 3, y + 4, 7, 'rgb(0 0 0 / 35%)');
+    // Contorno.
+    drawCircle(context, x, y, 7, COLORS.grenadeOutline);
+    // Cuerpo.
+    drawCircle(context, x, y, 5, COLORS.grenade);
+    // Detalle central.
+    drawCircle(context, x, y, 2, '#59634C');
 }
 
 /**
