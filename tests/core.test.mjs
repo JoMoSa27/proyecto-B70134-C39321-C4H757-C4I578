@@ -7,12 +7,13 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { renderMinimap } from '../docs/src/client/rendering/minimap.ts';
-import { PLAYER_RADIUS, PLAYER_SPEED, TICK_DURATION, ZONE_ANNOUNCE_TIME } from '../docs/src/core/config.ts';
-import { createSlot } from '../docs/src/core/items.ts';
+import { PLAYER_RADIUS, PLAYER_SPEED, TICK_DURATION, ZONE_ANNOUNCE_TIME, GRENADE_THROW_COOLDOWN  } from '../docs/src/core/config.ts';
+import { createSlot, ITEMS } from '../docs/src/core/items.ts';
 import { applyDamage } from '../docs/src/core/match.ts';
 import { updateHunterMark } from '../docs/src/core/mechanics/hunterMark.ts';
 import { createInitialState, startMatch } from '../docs/src/core/state.ts';
 import { step } from '../docs/src/core/simulation.ts';
+import { throwGrenade, updateGrenades, updateSmokeClouds } from '../docs/src/core/mechanics/grenades.ts';
 
 /** Mapa pequeño sin obstáculos salvo un muro, para pruebas. */
 const TEST_MAP = {
@@ -215,7 +216,177 @@ describe('zona segura', () => {
 });
 
 /**
- * Crea un punto de recogida disponible.
+ * Pone una granada en una ranura del jugador y la deja como ranura activa.
+ * @param player Jugador.
+ * @param itemId 'frag-grenade' o 'smoke-grenade'.
+ * @param quantity Unidades en la ranura.
+ */
+function giveGrenade(player, itemId, quantity = 2) {
+  player.inventory[1] = { ...createSlot(itemId), quantity };
+  player.activeSlot = 1;
+}
+
+/**
+ * Agrega una granada en vuelo a punto de estallar (mecha casi agotada).
+ * @param state Estado de la partida.
+ * @param ownerId Quién la lanzó.
+ * @param itemId Tipo de granada.
+ * @param x Posición x donde estalla.
+ * @param y Posición y donde estalla.
+ */
+function placePrimedGrenade(state, ownerId, itemId, x, y) {
+  state.grenades.push({ id: 'granada-prueba', ownerId, itemId, x, y, targetX: x, targetY: y, fuseTimeLeft: 0.01 });
+}
+
+/**
+ * Compara dos números con tolerancia.
+ * @param actual Valor obtenido.
+ * @param expected Valor esperado.
+ * @param epsilon Tolerancia.
+ */
+function assertClose(actual, expected, epsilon = 0.01) {
+  assert.ok(Math.abs(actual - expected) < epsilon, `esperaba ${expected}, llegó ${actual}`);
+}
+
+describe('granadas', () => {
+  it('sale desde el jugador hacia donde apunta, con la mecha del catálogo', () => {
+    const state = runningMatch();
+    const thrower = state.players[0];
+    const item = ITEMS['frag-grenade'];
+    giveGrenade(thrower, 'frag-grenade');
+
+    thrower.aimAngle = 0;
+    throwGrenade(state, thrower, 1);
+    const right = state.grenades[0];
+    assert.equal(right.ownerId, thrower.id);
+    assertClose(right.x, thrower.x);
+    assertClose(right.targetX, thrower.x + item.throwDistance);
+    assertClose(right.targetY, thrower.y);
+    assertClose(right.fuseTimeLeft, item.fuseTime);
+
+    thrower.aimAngle = Math.PI / 2;
+    throwGrenade(state, thrower, 1);
+    const down = state.grenades[1];
+    assertClose(down.targetX, thrower.x);
+    assertClose(down.targetY, thrower.y + item.throwDistance);
+    assert.ok(state.events.some((event) => event.type === 'grenade-thrown'));
+  });
+
+  it('la cantidad baja de 2 a 1 y luego la ranura queda vacía', () => {
+    const state = runningMatch();
+    const thrower = state.players[0];
+    giveGrenade(thrower, 'frag-grenade', 2);
+    throwGrenade(state, thrower, 1);
+    assert.equal(thrower.inventory[1].quantity, 1);
+    throwGrenade(state, thrower, 1);
+    assert.equal(thrower.inventory[1], null);
+    assert.equal(state.grenades.length, 2);
+  });
+
+  it('al usarla desde el teclado se lanza una sola vez y deja enfriamiento', () => {
+    const state = runningMatch();
+    const [thrower, rival] = state.players;
+    rival.x = 100;
+    rival.y = 900;
+    giveGrenade(thrower, 'frag-grenade', 2);
+    run(state, 1, { [thrower.id]: { use: true } });
+    assert.equal(state.grenades.length, 1);
+    assert.equal(thrower.inventory[1].quantity, 1);
+    assert.ok(thrower.useCooldown > 0 && thrower.useCooldown <= GRENADE_THROW_COOLDOWN);
+  });
+
+  it('vuela hacia el objetivo sin pasarse', () => {
+    const state = runningMatch();
+    const thrower = state.players[0];
+    giveGrenade(thrower, 'frag-grenade');
+    thrower.aimAngle = 0;
+    throwGrenade(state, thrower, 1);
+    const grenade = state.grenades[0];
+
+    updateGrenades(state, TICK_DURATION);
+    assertClose(grenade.x, thrower.x + ITEMS['frag-grenade'].flightSpeed * TICK_DURATION);
+
+    for (let index = 0; index < 20; index += 1) {
+      updateGrenades(state, TICK_DURATION);
+    }
+    assert.equal(state.grenades.length, 1, 'todavía no estalla: la mecha dura más que el vuelo');
+    assertClose(grenade.x, grenade.targetX);
+  });
+
+  it('se queda quieta si choca con un obstáculo', () => {
+    const state = runningMatch();
+    const thrower = state.players[0];
+    state.grenades.push({
+      id: 'granada-prueba', ownerId: thrower.id, itemId: 'frag-grenade',
+      x: 550, y: 500, targetX: 700, targetY: 500, fuseTimeLeft: 1.5,
+    });
+    for (let index = 0; index < 10; index += 1) {
+      updateGrenades(state, TICK_DURATION);
+    }
+    assert.ok(state.grenades[0].x < 600, `atravesó el muro: x = ${state.grenades[0].x}`);
+  });
+
+  it('la explosiva daña según la distancia y no toca a quien está fuera del radio', () => {
+    const state = runningMatch();
+    const [thrower, target] = state.players;
+    const item = ITEMS['frag-grenade'];
+    const distance = 60;
+    placePrimedGrenade(state, thrower.id, 'frag-grenade', target.x - distance, target.y);
+
+    updateGrenades(state, TICK_DURATION);
+
+    assertClose(target.health, 100 - item.damage * (1 - distance / item.effectRadius));
+    assert.equal(thrower.health, 100, 'el lanzador estaba lejos del radio');
+    assert.equal(state.grenades.length, 0);
+    assert.ok(state.events.some((event) => event.type === 'grenade-exploded'));
+  });
+
+  it('la explosiva también daña a quien la lanzó', () => {
+    const state = runningMatch();
+    const thrower = state.players[0];
+    placePrimedGrenade(state, thrower.id, 'frag-grenade', thrower.x, thrower.y);
+    updateGrenades(state, TICK_DURATION);
+    assertClose(thrower.health, 100 - ITEMS['frag-grenade'].damage);
+  });
+
+  it('la explosión puede eliminar y atribuye la eliminación a quien la lanzó', () => {
+    const state = runningMatch();
+    const [thrower, target] = state.players;
+    target.health = 10;
+    placePrimedGrenade(state, thrower.id, 'frag-grenade', target.x, target.y);
+    updateGrenades(state, TICK_DURATION);
+    assert.equal(target.status, 'eliminated');
+    assert.equal(target.eliminatedBy, thrower.id);
+    assert.equal(thrower.eliminations, 1);
+  });
+
+  it('el humo crea una nube sin hacer daño y la nube desaparece al terminar su tiempo', () => {
+    const state = runningMatch();
+    const [thrower, target] = state.players;
+    const item = ITEMS['smoke-grenade'];
+    placePrimedGrenade(state, thrower.id, 'smoke-grenade', target.x, target.y);
+
+    updateGrenades(state, TICK_DURATION);
+
+    assert.equal(state.grenades.length, 0);
+    assert.equal(state.smokeClouds.length, 1);
+    const cloud = state.smokeClouds[0];
+    assert.equal(cloud.radius, item.effectRadius);
+    assert.equal(cloud.timeLeft, item.smokeDuration);
+    assertClose(cloud.position.x, target.x);
+    assertClose(cloud.position.y, target.y);
+    assert.equal(target.health, 100, 'el humo no daña');
+
+    for (let second = 0; second < item.smokeDuration - 1; second += 1) {
+      updateSmokeClouds(state, 1);
+    }
+    assert.equal(state.smokeClouds.length, 1, 'todavía queda 1 s de humo');
+    updateSmokeClouds(state, 1);
+    assert.equal(state.smokeClouds.length, 0);
+  });
+});
+
+ /** Crea un punto de recogida disponible.
  * @param itemId Objeto que entrega.
  * @param position Dónde está.
  * @returns Punto listo para recoger.
