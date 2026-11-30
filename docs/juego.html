@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="css/tokens.css"/>
 <link rel="stylesheet" href="css/common.css"/>
 <link rel="stylesheet" href="css/juego.css"/>
+<link rel="stylesheet" href="css/eliminado.css"/>
 </head>
 <body class="pagina-juego">
 <main class="pantalla-juego">
@@ -18,55 +19,64 @@
 Tu navegador no soporta el elemento canvas, por lo que no es posible mostrar el tablero de la partida. Actualiza tu navegador para poder jugar.
 </canvas>
 
-<section class="hud estado">
-<h2>Vida y munición</h2>
-<p class="vida">Vida: 76/100</p>
-<progress class="barra-vida" max="100" value="76">76%</progress>
-<p>Munición: 24</p>
+<div class="paneles-jugadores">
+<section class="hud estado jugador-1" data-hud-jugador="0">
+<h2 class="hud-nombre">Jugador 1</h2>
+<p class="vida">Vida: <span class="hud-vida">100</span>/100</p>
+<progress class="barra-vida" max="100" value="100">100%</progress>
+<p>Munición: <span class="hud-municion">9</span></p>
+<ol class="ranuras">
+<li>Pistola</li>
+<li>Vacía</li>
+<li>Vacía</li>
+<li>Vacía</li>
+</ol>
+<p class="teclas"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> mover · <kbd>Espacio</kbd> usar · <kbd>Q</kbd> ranura · <kbd>E</kbd> soltar</p>
 </section>
 
-<section class="hud armas">
-<h2>Armas</h2>
-<ul>
-<li>Pistola básica</li>
-<li>Rifle</li>
-<li>Escopeta</li>
-<li>Cuchillo</li>
-</ul>
+<section class="hud estado jugador-2" data-hud-jugador="1">
+<h2 class="hud-nombre">Jugador 2</h2>
+<p class="vida">Vida: <span class="hud-vida">100</span>/100</p>
+<progress class="barra-vida" max="100" value="100">100%</progress>
+<p>Munición: <span class="hud-municion">9</span></p>
+<ol class="ranuras">
+<li>Pistola</li>
+<li>Vacía</li>
+<li>Vacía</li>
+<li>Vacía</li>
+</ol>
+<p class="teclas"><kbd>Flechas</kbd> mover · <kbd>Enter</kbd> usar · <kbd>Shift der.</kbd> ranura · <kbd>-</kbd> soltar</p>
 </section>
+
+
+</div>
 
 <aside class="hud zona">
 <h2>Minimapa</h2>
 <canvas id="minimapa" class="minimapa" width="200" height="200">
 Tu navegador no soporta el elemento canvas, por lo que no es posible mostrar el minimapa.
 </canvas>
-<p>Fase de zona: 2</p>
-<p>Tiempo restante: 01:20</p>
-<p>Jugadores vivos: 14 de 16</p>
+<p>Fase de zona: <span class="hud-fase">1</span></p>
+<p>Tiempo restante: <span class="hud-tiempo">00:45</span></p>
+<p>Jugadores vivos: <span class="hud-vivos">2</span> de <span class="hud-total">2</span></p>
 </aside>
 
 <section class="hud eliminaciones">
 <h2>Eliminaciones recientes</h2>
-<ul>
-<li>Jugador_04 eliminó a Jugador_09</li>
-<li>Jugador_11 eliminó a Jugador_02</li>
-</ul>
+<ul class="feed-eliminaciones"></ul>
 </section>
 
-<section class="hud controles-tactiles">
-<h2>Controles táctiles</h2>
-<p><button type="button">Mover</button></p>
-<p><button type="button">Disparar</button></p>
+<section class="hud mensajes-feedback" aria-live="polite">
+<ul class="lista-mensajes"></ul>
 </section>
 
 <nav class="salidas">
 <ul>
-<li><a href="eliminado.html">Simular eliminación</a></li>
-<li><a href="resultados.html">Simular fin de partida</a></li>
 <li><a href="index.html">Salir de la partida</a></li>
 </ul>
 </nav>
 
 </main>
+<script type="module" src="src/pages/juego.ts"></script>
 </body>
 </html>
