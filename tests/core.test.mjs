@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { renderMinimap } from '../docs/src/client/rendering/minimap.ts';
+import { DEFAULT_MAP } from '../docs/src/core/map.ts';
+import { isBlocked } from '../docs/src/core/mechanics/collisions.ts';
 import { PLAYER_RADIUS, PLAYER_SPEED, TICK_DURATION, ZONE_ANNOUNCE_TIME, GRENADE_THROW_COOLDOWN  } from '../docs/src/core/config.ts';
 import { createSlot, ITEMS } from '../docs/src/core/items.ts';
 import { applyDamage } from '../docs/src/core/match.ts';
@@ -761,7 +763,7 @@ function recordingContext() {
 }
 
 describe('minimapa', () => {
-  const FACTOR = 200 / 3000;
+  const FACTOR = 200 / 4500;
 
   /**
    * Busca las llamadas de un tipo de dibujo.
@@ -792,8 +794,8 @@ describe('minimapa', () => {
     assert.ok(radii(calls).includes(Math.round(state.zone.radius * FACTOR * 100) / 100));
     assert.ok(!radii(calls).includes(40));
 
-    state.zone.nextCenter = { x: 1500, y: 1500 };
-    state.zone.nextRadius = 600;
+    state.zone.nextCenter = { x: 2250, y: 2250 };
+    state.zone.nextRadius = 900;
     const announced = recordingContext();
     renderMinimap(announced.context, state);
     assert.ok(radii(announced.calls).includes(40));
@@ -823,6 +825,18 @@ describe('minimapa', () => {
     const before = JSON.stringify(state);
     renderMinimap(recordingContext().context, state);
     assert.equal(JSON.stringify(state), before);
+  });
+});
+
+describe('mapa de 4500 × 4500', () => {
+  it('ningún punto de aparición, armería ni suministro queda dentro de un muro', () => {
+    const points = [
+      ...DEFAULT_MAP.spawnPoints,
+      ...DEFAULT_MAP.armorySpots.map((spot) => spot.position),
+      ...DEFAULT_MAP.supplySpots.map((spot) => spot.position),
+    ];
+    assert.equal(DEFAULT_MAP.width, 4500);
+    assert.deepEqual(points.filter((point) => isBlocked(DEFAULT_MAP, point, PLAYER_RADIUS + 2)), []);
   });
 });
 

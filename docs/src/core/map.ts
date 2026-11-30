@@ -1,6 +1,6 @@
 /*
- * Mapa de la partida: 3000×3000 píxeles, idéntico en cada partida.
- * Las posiciones son iniciales; se pueden mover al probar.
+ * Mapa de la partida: 4500×4500 píxeles, idéntico en cada partida. Es el
+ * mapa original de 3000×3000 escalado ×1,5.
  */
 
 import type { GameMap, Obstacle } from './types.ts';
@@ -20,49 +20,49 @@ function wall(id: string, x: number, y: number, width: number, height: number): 
 
 /** Mapa único del juego. */
 export const DEFAULT_MAP: GameMap = {
-  width: 3000,
-  height: 3000,
+  width: 4500,
+  height: 4500,
   obstacles: [
     // Edificio central con cuatro muros y entradas en los lados.
-    wall('centro-norte', 1300, 1300, 400, 40),
-    wall('centro-sur', 1300, 1660, 400, 40),
-    wall('centro-oeste', 1300, 1340, 40, 120),
-    wall('centro-este', 1660, 1540, 40, 120),
+    wall('centro-norte', 1950, 1950, 600, 60),
+    wall('centro-sur', 1950, 2490, 600, 60),
+    wall('centro-oeste', 1950, 2010, 60, 180),
+    wall('centro-este', 2490, 2310, 60, 180),
     // Coberturas repartidas por el mapa.
-    wall('roca-1', 600, 600, 200, 80),
-    wall('roca-2', 2200, 600, 80, 220),
-    wall('roca-3', 600, 2250, 80, 200),
-    wall('roca-4', 2250, 2300, 220, 80),
-    wall('muro-oeste', 400, 1350, 60, 300),
-    wall('muro-este', 2550, 1350, 60, 300),
-    wall('muro-norte', 1350, 400, 300, 60),
-    wall('muro-sur', 1350, 2550, 300, 60),
-    wall('caja-1', 1000, 1000, 90, 90),
-    wall('caja-2', 1950, 1000, 90, 90),
-    wall('caja-3', 1000, 1950, 90, 90),
-    wall('caja-4', 1950, 1950, 90, 90),
+    wall('roca-1', 900, 900, 300, 120),
+    wall('roca-2', 3300, 900, 120, 330),
+    wall('roca-3', 900, 3375, 120, 300),
+    wall('roca-4', 3375, 3450, 330, 120),
+    wall('muro-oeste', 600, 2025, 90, 450),
+    wall('muro-este', 3825, 2025, 90, 450),
+    wall('muro-norte', 2025, 600, 450, 90),
+    wall('muro-sur', 2025, 3825, 450, 90),
+    wall('caja-1', 1500, 1500, 135, 135),
+    wall('caja-2', 2925, 1500, 135, 135),
+    wall('caja-3', 1500, 2925, 135, 135),
+    wall('caja-4', 2925, 2925, 135, 135),
   ],
   spawnPoints: [
-    { x: 200, y: 200 }, { x: 1500, y: 200 }, { x: 2800, y: 200 },
-    { x: 200, y: 1500 }, { x: 2800, y: 1500 },
-    { x: 200, y: 2800 }, { x: 1500, y: 2800 }, { x: 2800, y: 2800 },
-    { x: 800, y: 400 }, { x: 2200, y: 400 }, { x: 400, y: 800 }, { x: 2600, y: 800 },
-    { x: 400, y: 2200 }, { x: 2600, y: 2200 }, { x: 800, y: 2600 }, { x: 2200, y: 2600 },
+    { x: 300, y: 300 }, { x: 2250, y: 300 }, { x: 4200, y: 300 },
+    { x: 300, y: 2250 }, { x: 4200, y: 2250 },
+    { x: 300, y: 4200 }, { x: 2250, y: 4200 }, { x: 4200, y: 4200 },
+    { x: 1200, y: 600 }, { x: 3300, y: 600 }, { x: 600, y: 1200 }, { x: 3900, y: 1200 },
+    { x: 600, y: 3300 }, { x: 3900, y: 3300 }, { x: 1200, y: 3900 }, { x: 3300, y: 3900 },
   ],
   armorySpots: [
-    { position: { x: 1500, y: 1500 }, itemId: 'rifle' },
-    { position: { x: 700, y: 1500 }, itemId: 'shotgun' },
-    { position: { x: 2300, y: 1500 }, itemId: 'shotgun' },
-    { position: { x: 1500, y: 700 }, itemId: 'knife' },
-    { position: { x: 1500, y: 2300 }, itemId: 'knife' },
-    { position: { x: 2100, y: 2100 }, itemId: 'rifle' },
+    { position: { x: 2250, y: 2250 }, itemId: 'rifle' },
+    { position: { x: 1050, y: 2250 }, itemId: 'shotgun' },
+    { position: { x: 3450, y: 2250 }, itemId: 'shotgun' },
+    { position: { x: 2250, y: 1050 }, itemId: 'knife' },
+    { position: { x: 2250, y: 3450 }, itemId: 'knife' },
+    { position: { x: 3150, y: 3150 }, itemId: 'rifle' },
   ],
   supplySpots: [
-    { position: { x: 900, y: 900 }, itemId: 'medkit' },
-    { position: { x: 2100, y: 900 }, itemId: 'medkit' },
-    { position: { x: 900, y: 2100 }, itemId: 'frag-grenade' },
-    { position: { x: 2400, y: 1100 }, itemId: 'frag-grenade' },
-    { position: { x: 1100, y: 1500 }, itemId: 'smoke-grenade' },
-    { position: { x: 1900, y: 1500 }, itemId: 'smoke-grenade' },
+    { position: { x: 1350, y: 1350 }, itemId: 'medkit' },
+    { position: { x: 3150, y: 1350 }, itemId: 'medkit' },
+    { position: { x: 1350, y: 3150 }, itemId: 'frag-grenade' },
+    { position: { x: 3600, y: 1650 }, itemId: 'frag-grenade' },
+    { position: { x: 1650, y: 2250 }, itemId: 'smoke-grenade' },
+    { position: { x: 2850, y: 2250 }, itemId: 'smoke-grenade' },
   ],
 };

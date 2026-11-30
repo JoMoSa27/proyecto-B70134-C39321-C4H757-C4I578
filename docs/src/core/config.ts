@@ -78,11 +78,11 @@ export const ZONE_SHRINK_DURATION = 10;
 
 /**
  * Fases de la zona, siempre las mismas para que nadie dependa de la suerte.
- * El mapa mide 3000×3000; la fase 1 lo cubre entero.
+ * El mapa mide 4500×4500; la fase 1 lo cubre entero.
  */
 export const ZONE_PHASES: readonly ZonePhase[] = [
-  { center: { x: 1500, y: 1500 }, radius: 2150, damagePerSecond: 2 },
-  { center: { x: 1400, y: 1600 }, radius: 1300, damagePerSecond: 4 },
-  { center: { x: 1600, y: 1450 }, radius: 700, damagePerSecond: 7 },
-  { center: { x: 1500, y: 1550 }, radius: 300, damagePerSecond: 12 },
+  { center: { x: 2250, y: 2250 }, radius: 3225, damagePerSecond: 2 },
+  { center: { x: 2100, y: 2400 }, radius: 1950, damagePerSecond: 4 },
+  { center: { x: 2400, y: 2175 }, radius: 1050, damagePerSecond: 7 },
+  { center: { x: 2250, y: 2325 }, radius: 450, damagePerSecond: 12 },
 ];
