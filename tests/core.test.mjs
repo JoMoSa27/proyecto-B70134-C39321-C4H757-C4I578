@@ -6,7 +6,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { renderMinimap } from '../docs/src/client/rendering/minimap.ts';
+import { createEffectsLayer } from '../docs/src/client/rendering/effects.ts';
+import { drawViewMinimap, renderMinimap } from '../docs/src/client/rendering/minimap.ts';
 import { DEFAULT_MAP } from '../docs/src/core/map.ts';
 import { isBlocked } from '../docs/src/core/mechanics/collisions.ts';
 import { PLAYER_RADIUS, PLAYER_SPEED, TICK_DURATION, ZONE_ANNOUNCE_TIME, GRENADE_THROW_COOLDOWN  } from '../docs/src/core/config.ts';
@@ -828,6 +829,26 @@ describe('minimapa', () => {
   });
 });
 
+describe('minimapa de cada vista', () => {
+  const VIEWPORT = { x: 0, y: 0, width: 640, height: 720 };
+  const playerDots = (calls) => calls.filter((call) => call.name === 'arc' && call.args[2] === 4).length;
+
+  it('solo muestra al dueño de la vista, no al rival', () => {
+    const state = bigMatch(2);
+    const { context, calls } = recordingContext();
+    drawViewMinimap(context, state, state.players[0], VIEWPORT);
+    assert.equal(playerDots(calls), 1);
+  });
+
+  it('muestra al rival solo si lleva la marca del cazador', () => {
+    const state = bigMatch(2);
+    state.hunterId = state.players[1].id;
+    const { context, calls } = recordingContext();
+    drawViewMinimap(context, state, state.players[0], VIEWPORT);
+    assert.equal(calls.filter((call) => call.name === 'arc' && call.args[2] === 8).length, 1);
+  });
+});
+
 describe('mapa de 4500 × 4500', () => {
   it('ningún punto de aparición, armería ni suministro queda dentro de un muro', () => {
     const points = [
@@ -840,3 +861,48 @@ describe('mapa de 4500 × 4500', () => {
   });
 });
 
+describe('efectos de armas', () => {
+  /**
+   * Reloj falso para controlar el tiempo de los efectos.
+   * @returns Reloj y función para avanzarlo.
+   */
+  const fakeClock = () => {
+    let time = 0;
+    return { now: () => time, advance: (ms) => { time += ms; } };
+  };
+
+  it('un disparo crea un fogonazo que desaparece solo', () => {
+    const state = bigMatch(2);
+    const clock = fakeClock();
+    const effects = createEffectsLayer(clock.now);
+    effects.handleEvents([{ type: 'shot', playerId: state.players[0].id, itemId: 'pistol' }], state);
+    const first = recordingContext();
+    effects.draw(first.context, state, state.players[0]);
+    assert.ok(first.calls.some((call) => call.name === 'fill'));
+    clock.advance(500);
+    const later = recordingContext();
+    effects.draw(later.context, state, state.players[0]);
+    assert.ok(!later.calls.some((call) => call.name === 'fill'));
+  });
+
+  it('la granada explosiva dibuja su explosión con el radio de la granada', () => {
+    const state = bigMatch(2);
+    const clock = fakeClock();
+    const effects = createEffectsLayer(clock.now);
+    effects.handleEvents([{ type: 'grenade-exploded', grenadeId: 'g', itemId: 'frag-grenade', position: { x: 100, y: 100 } }], state);
+    clock.advance(540);
+    const { context, calls } = recordingContext();
+    effects.draw(context, state, state.players[0]);
+    const radii = calls.filter((call) => call.name === 'arc').map((call) => call.args[2]);
+    assert.ok(radii.some((radius) => radius > ITEMS['frag-grenade'].effectRadius * 0.9));
+  });
+
+  it('el cuchillo dibuja un corte en arco', () => {
+    const state = bigMatch(2);
+    const effects = createEffectsLayer(() => 0);
+    effects.handleEvents([{ type: 'shot', playerId: state.players[0].id, itemId: 'knife' }], state);
+    const { context, calls } = recordingContext();
+    effects.draw(context, state, state.players[0]);
+    assert.ok(calls.some((call) => call.name === 'arc' && call.args[2] === 48));
+  });
+});

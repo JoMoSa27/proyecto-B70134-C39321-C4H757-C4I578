@@ -90,15 +90,6 @@ body.pagina-juego {
   border-color: var(--orange);
 }
 
-.minimapa {
-  display: block;
-  width: 160px;
-  height: 160px;
-  margin-bottom: 8px;
-  background: var(--dark-background);
-  border: 2px solid var(--accents);
-  border-radius: var(--radio);
-}
 
 /* Eliminaciones recientes arriba a la izquierda, debajo del título */
 .eliminaciones {
@@ -235,10 +226,6 @@ body.pagina-juego {
     justify-self: stretch;
   }
 
-  .minimapa {
-    width: 120px;
-    height: 120px;
-  }
 }
 
 
