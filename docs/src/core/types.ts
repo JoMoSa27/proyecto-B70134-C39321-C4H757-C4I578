@@ -308,6 +308,32 @@ export interface Obstacle extends Rect {
   id: EntityId;
 }
 
+/** Lado de un edificio. */
+export type BuildingSide = 'north' | 'south' | 'east' | 'west';
+
+/** Puerta: un hueco en uno de los muros del edificio. */
+export interface BuildingDoor {
+  side: BuildingSide;
+  /** Distancia desde la esquina izquierda (norte/sur) o superior (este/oeste) del muro. */
+  offset: number;
+  /** Ancho del hueco en píxeles. */
+  width: number;
+}
+
+/**
+ * Edificio con interior: muros con puertas y un techo. Los muros se
+ * convierten en obstáculos del mapa; el techo tapa el interior para quien
+ * está afuera.
+ */
+export interface Building {
+  id: EntityId;
+  /** Contorno exterior del edificio. */
+  bounds: Rect;
+  /** Grosor de los muros. */
+  wallThickness: number;
+  doors: BuildingDoor[];
+}
+
 /** Datos fijos del mapa. */
 export interface GameMap {
   width: number;
@@ -319,6 +345,8 @@ export interface GameMap {
   armorySpots: { position: Point; itemId: WeaponItemId }[];
   /** Dónde está cada punto de suministro y qué objeto da. */
   supplySpots: { position: Point; itemId: 'medkit' | GrenadeItemId }[];
+  /** Edificios con interior; sus muros ya están incluidos en obstacles. */
+  buildings: Building[];
 }
 
 /** Configuración fija de una fase de la zona. */

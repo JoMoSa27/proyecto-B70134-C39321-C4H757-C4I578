@@ -1,9 +1,10 @@
 /*
  * Mapa de la partida: 4500×4500 píxeles, idéntico en cada partida. Es el
- * mapa original de 3000×3000 escalado ×1,5.
+ * mapa original de 3000×3000 escalado ×1,5; los edificios se agregan encima.
  */
 
-import type { GameMap, Obstacle } from './types.ts';
+import { createBuildingWalls } from './buildings.ts';
+import type { Building, GameMap, Obstacle } from './types.ts';
 
 /**
  * Crea un obstáculo rectangular.
@@ -17,6 +18,23 @@ import type { GameMap, Obstacle } from './types.ts';
 function wall(id: string, x: number, y: number, width: number, height: number): Obstacle {
   return { id, x, y, width, height };
 }
+
+/**
+ * Edificios con interior. Sus muros se agregan a los obstáculos del mapa.
+ * El primero es de prueba, para que todo el equipo trabaje sobre los mismos
+ * datos; Jean define el resto (ver ARQUITECTURA.md).
+ */
+const BUILDINGS: Building[] = [
+  {
+    id: 'edificio-prueba',
+    bounds: { x: 600, y: 2700, width: 600, height: 450 },
+    wallThickness: 24,
+    doors: [
+      { side: 'east', offset: 180, width: 90 },
+      { side: 'north', offset: 250, width: 90 },
+    ],
+  },
+];
 
 /** Mapa único del juego. */
 export const DEFAULT_MAP: GameMap = {
@@ -41,6 +59,7 @@ export const DEFAULT_MAP: GameMap = {
     wall('caja-2', 2925, 1500, 135, 135),
     wall('caja-3', 1500, 2925, 135, 135),
     wall('caja-4', 2925, 2925, 135, 135),
+    ...BUILDINGS.flatMap(createBuildingWalls),
   ],
   spawnPoints: [
     { x: 300, y: 300 }, { x: 2250, y: 300 }, { x: 4200, y: 300 },
@@ -57,6 +76,7 @@ export const DEFAULT_MAP: GameMap = {
     { position: { x: 2250, y: 3450 }, itemId: 'knife' },
     { position: { x: 3150, y: 3150 }, itemId: 'rifle' },
   ],
+  buildings: BUILDINGS,
   supplySpots: [
     { position: { x: 1350, y: 1350 }, itemId: 'medkit' },
     { position: { x: 3150, y: 1350 }, itemId: 'medkit' },
