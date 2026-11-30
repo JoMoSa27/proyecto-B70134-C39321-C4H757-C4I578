@@ -6,8 +6,9 @@
  * GroundItem en la posición del jugador y vaciar la ranura.
  *
  * updatePickups:
- * - bajar respawnTimeLeft de armerías (ARMORY_RESPAWN_TIME) y suministros
- *   (SUPPLY_RESPAWN_TIME) y reactivarlos al llegar a 0;
+ * - bajar respawnTimeLeft de armerías y suministros y reactivarlos al
+ *   llegar a 0. El tiempo depende de la duración de la fase de zona:
+ *   ARMORY_RESPAWN_PHASES y SUPPLY_RESPAWN_PHASES (1 y 0,5 fases);
  * - si un jugador vivo está a menos de PICKUP_RADIUS de un punto
  *   disponible o de un GroundItem, intentar meterlo al inventario:
  *     1. si ya tiene esa arma, sumar sus balas a la reserva (hasta maxReserve);
@@ -22,12 +23,13 @@
  * Emite: 'pickup', 'inventory-full', 'item-dropped'.
  */
 
-import { ARMORY_RESPAWN_TIME, PICKUP_RADIUS, SUPPLY_RESPAWN_TIME } from '../config.ts';
+import { ARMORY_RESPAWN_PHASES, PICKUP_RADIUS, SUPPLY_RESPAWN_PHASES } from '../config.ts';
 import { emitEvent } from '../events.ts';
 import { distance } from '../geometry.ts';
 import { createSlot, getItem, isGrenade, isWeapon } from '../items.ts';
 import { findPlayer, getAlivePlayers } from '../queries.ts';
 import { createEntityId } from '../state.ts';
+import { getPhaseDuration } from './safeZone.ts';
 import type {
   GameState,
   GroundItem,
@@ -81,9 +83,10 @@ function dropActiveItem(state: GameState, player: Player): void {
 export function updatePickups(state: GameState, dt: number): void {
   updateRespawnTimers(state.armories, dt);
   updateRespawnTimers(state.supplies, dt);
+  const phaseDuration = getPhaseDuration(state.players.length);
   for (const player of getAlivePlayers(state)) {
-    pickUpFromPoints(state, player, state.armories, ARMORY_RESPAWN_TIME);
-    pickUpFromPoints(state, player, state.supplies, SUPPLY_RESPAWN_TIME);
+    pickUpFromPoints(state, player, state.armories, phaseDuration * ARMORY_RESPAWN_PHASES);
+    pickUpFromPoints(state, player, state.supplies, phaseDuration * SUPPLY_RESPAWN_PHASES);
     pickUpFromGround(state, player);
   }
   releaseDroppedItems(state);

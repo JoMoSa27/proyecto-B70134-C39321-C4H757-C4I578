@@ -462,6 +462,17 @@ describe('recarga', () => {
   });
 });
 
+describe('reaparición según la zona', () => {
+  it('con 4 jugadores la armería tarda una fase completa (90 s)', () => {
+    const state = runningMatch(3);
+    state.players.push({ ...state.players[2], id: 'jugador-4', x: 900, y: 900 });
+    const player = state.players[0];
+    state.armories = [pickupPoint('rifle', { x: player.x, y: player.y })];
+    run(state, 1);
+    assert.ok(Math.abs(state.armories[0].respawnTimeLeft - 90) < 0.01);
+  });
+});
+
 describe('recogida de objetos', () => {
   it('recoge un arma y la armería vuelve a los 45 s', () => {
     const state = runningMatch();
@@ -524,15 +535,15 @@ describe('recogida de objetos', () => {
     assert.ok(state.events.some((event) => event.type === 'inventory-full'));
   });
 
-  it('el suministro vuelve a los 30 s', () => {
+  it('el suministro vuelve en media fase (22,5 s con 2 jugadores)', () => {
     const state = runningMatch();
     const player = state.players[0];
     state.supplies = [pickupPoint('medkit', { x: player.x, y: player.y })];
     run(state, 1);
     player.x += 200;
-    run(state, ticksFor(29));
+    run(state, ticksFor(22));
     assert.equal(state.supplies[0].available, false);
-    run(state, ticksFor(1.1));
+    run(state, ticksFor(0.6));
     assert.equal(state.supplies[0].available, true);
   });
 

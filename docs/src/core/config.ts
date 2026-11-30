@@ -48,11 +48,15 @@ export const GRENADE_THROW_COOLDOWN = 0.5;
 /** Cantidad de ranuras del inventario. */
 export const INVENTORY_SIZE = 4;
 
-/** Segundos que una armería queda inactiva después de recogerla. */
-export const ARMORY_RESPAWN_TIME = 45;
+/**
+ * Cuánto tarda en volver una armería, medido en fases de zona: 1 fase
+ * completa (90 s, o 45 s con menos de 4 jugadores). Así los recursos se
+ * ajustan solos si cambia la duración de las fases.
+ */
+export const ARMORY_RESPAWN_PHASES = 1;
 
-/** Segundos que un punto de suministro queda inactivo después de recogerlo. */
-export const SUPPLY_RESPAWN_TIME = 30;
+/** Cuánto tarda en volver un punto de suministro, en fases de zona: media fase. */
+export const SUPPLY_RESPAWN_PHASES = 0.5;
 
 /** Distancia desde el centro del jugador a la que recoge un objeto. */
 export const PICKUP_RADIUS = 28;
