@@ -110,7 +110,7 @@ function updatePlayerPanel(panel: PlayerPanel, player: Player | undefined): void
     panel.healthBar.value = health;
     panel.healthBar.textContent = `${health}%`;
   }
-  setText(panel.ammo, describeAmmo(player.inventory[player.activeSlot]));
+  setText(panel.ammo, player.reloadTimeLeft > 0 ? 'Recargando…' : describeAmmo(player.inventory[player.activeSlot]));
   panel.slots.forEach((element, index) => updateSlot(element, player.inventory[index], index === player.activeSlot));
 }
 
@@ -157,15 +157,15 @@ function describeSlot(slot: InventorySlot | null): string {
 }
 
 /**
- * Texto de munición del objeto activo.
+ * Texto de munición del objeto activo: cargador / reserva.
  * @param slot Ranura activa.
- * @returns Balas restantes, "∞" sin munición, o "—" si no es arma.
+ * @returns Por ejemplo "9 / 18"; "∞" si no usa munición, o "—" si no es arma.
  */
 function describeAmmo(slot: InventorySlot | null): string {
   if (slot === null || !isWeapon(getItem(slot.itemId))) {
     return '—';
   }
-  return slot.ammo === null ? '∞' : String(slot.ammo);
+  return slot.ammo === null ? '∞' : `${slot.ammo} / ${slot.reserveAmmo ?? 0}`;
 }
 
 /**

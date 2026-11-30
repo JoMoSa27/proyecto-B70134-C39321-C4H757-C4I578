@@ -10,7 +10,7 @@
  *   (SUPPLY_RESPAWN_TIME) y reactivarlos al llegar a 0;
  * - si un jugador vivo está a menos de PICKUP_RADIUS de un punto
  *   disponible o de un GroundItem, intentar meterlo al inventario:
- *     1. si ya tiene ese arma, recargar su munición;
+ *     1. si ya tiene esa arma, sumar sus balas a la reserva (hasta maxReserve);
  *     2. si es granada y hay una ranura de esa granada con menos de
  *        stackLimit, sumar ahí;
  *     3. si no, usar la primera ranura vacía;
@@ -99,9 +99,12 @@ export function addToInventory(player: Player, slot: InventorySlot): boolean {
   const item = getItem(slot.itemId);
   const sameItem = player.inventory.find((owned) => owned?.itemId === slot.itemId) ?? null;
 
-  // Si ya tiene esa arma, solo se le llena la munición.
+  // Si ya tiene esa arma, sus balas pasan a la reserva, sin pasar del máximo.
   if (sameItem && isWeapon(item)) {
-    sameItem.ammo = Math.max(sameItem.ammo ?? 0, slot.ammo ?? 0);
+    if (item.magazineSize !== null) {
+      const incoming = (slot.ammo ?? 0) + (slot.reserveAmmo ?? 0);
+      sameItem.reserveAmmo = Math.min(item.maxReserve, (sameItem.reserveAmmo ?? 0) + incoming);
+    }
     return true;
   }
   if (sameItem && isGrenade(item) && sameItem.quantity + slot.quantity <= item.stackLimit) {
@@ -121,14 +124,15 @@ export function addToInventory(player: Player, slot: InventorySlot): boolean {
  * Revisa si al jugador le sirve el objeto o ya lo tiene igual.
  * @param player Jugador que recoge.
  * @param slot Objeto en el piso o en el punto.
- * @returns Falso si ya tiene esa arma con la misma munición o más.
+ * @returns Falso si ya tiene esa arma y no le cabe más reserva (o es el cuchillo).
  */
 function isWorthPicking(player: Player, slot: InventorySlot): boolean {
   const owned = player.inventory.find((candidate) => candidate?.itemId === slot.itemId);
-  if (!owned || !isWeapon(getItem(slot.itemId))) {
+  const item = getItem(slot.itemId);
+  if (!owned || !isWeapon(item)) {
     return true;
   }
-  return (slot.ammo ?? 0) > (owned.ammo ?? 0);
+  return item.magazineSize !== null && (owned.reserveAmmo ?? 0) < item.maxReserve;
 }
 
 /**

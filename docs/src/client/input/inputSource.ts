@@ -23,7 +23,7 @@ export interface InputSource {
  * @returns Intención nueva sin acciones.
  */
 export function createIdleInput(): PlayerInput {
-  return { moveX: 0, moveY: 0, aimAngle: null, use: false, selectSlot: null, drop: false };
+  return { moveX: 0, moveY: 0, aimAngle: null, use: false, selectSlot: null, drop: false, reload: false };
 }
 
 /**

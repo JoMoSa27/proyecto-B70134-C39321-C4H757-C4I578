@@ -186,10 +186,11 @@ describe('disparo e impactos', () => {
     assert.equal(target.health, 100);
   });
 
-  it('sin munición no dispara y avisa', () => {
+  it('sin cargador ni reserva no dispara y avisa', () => {
     const state = runningMatch();
     const shooter = state.players[0];
     shooter.inventory[0].ammo = 0;
+    shooter.inventory[0].reserveAmmo = 0;
     run(state, 1, { [shooter.id]: { use: true } });
     assert.equal(state.projectiles.length, 0);
     assert.ok(state.events.some((event) => event.type === 'out-of-ammo'));
@@ -404,6 +405,63 @@ function ticksFor(seconds) {
   return Math.ceil(seconds / TICK_DURATION);
 }
 
+describe('recarga', () => {
+  it('se recarga sola al vaciar el cargador y pasa balas de la reserva', () => {
+    const state = runningMatch();
+    const shooter = state.players[0];
+    shooter.inventory[0].ammo = 1;
+    run(state, 1, { [shooter.id]: { use: true, aimAngle: Math.PI } });
+    run(state, 1);
+    assert.ok(shooter.reloadTimeLeft > 0, 'empezó a recargar');
+    assert.ok(state.events.some((event) => event.type === 'reload-started'));
+    run(state, ticksFor(1.3));
+    assert.equal(shooter.reloadTimeLeft, 0);
+    assert.equal(shooter.inventory[0].ammo, 9);
+    assert.equal(shooter.inventory[0].reserveAmmo, 9);
+  });
+
+  it('con la tecla de recargar llena el cargador aunque no esté vacío', () => {
+    const state = runningMatch();
+    const shooter = state.players[0];
+    shooter.inventory[0].ammo = 6;
+    run(state, 1, { [shooter.id]: { reload: true } });
+    run(state, ticksFor(1.3));
+    assert.equal(shooter.inventory[0].ammo, 9);
+    assert.equal(shooter.inventory[0].reserveAmmo, 15);
+  });
+
+  it('no dispara mientras recarga', () => {
+    const state = runningMatch();
+    const shooter = state.players[0];
+    shooter.inventory[0].ammo = 6;
+    run(state, 1, { [shooter.id]: { reload: true } });
+    run(state, 10, { [shooter.id]: { use: true, aimAngle: Math.PI } });
+    assert.equal(state.projectiles.length, 0);
+    assert.equal(shooter.inventory[0].ammo, 6);
+  });
+
+  it('cambiar de ranura cancela la recarga', () => {
+    const state = runningMatch();
+    const shooter = state.players[0];
+    shooter.inventory[0].ammo = 6;
+    shooter.inventory[1] = createSlot('rifle');
+    run(state, 1, { [shooter.id]: { reload: true } });
+    run(state, 1, { [shooter.id]: { selectSlot: 1 } });
+    assert.equal(shooter.reloadTimeLeft, 0);
+    run(state, ticksFor(1.5), { [shooter.id]: { selectSlot: 0 } });
+    assert.equal(shooter.inventory[0].ammo, 6);
+  });
+
+  it('sin reserva no recarga', () => {
+    const state = runningMatch();
+    const shooter = state.players[0];
+    shooter.inventory[0].ammo = 3;
+    shooter.inventory[0].reserveAmmo = 0;
+    run(state, 1, { [shooter.id]: { reload: true } });
+    assert.equal(shooter.reloadTimeLeft, 0);
+  });
+});
+
 describe('recogida de objetos', () => {
   it('recoge un arma y la armería vuelve a los 45 s', () => {
     const state = runningMatch();
@@ -422,19 +480,21 @@ describe('recogida de objetos', () => {
     assert.equal(state.armories[0].available, true);
   });
 
-  it('si ya tiene esa arma, solo le llena la munición', () => {
+  it('si ya tiene esa arma, suma sus balas a la reserva sin pasar del máximo', () => {
     const state = runningMatch();
     const player = state.players[0];
-    player.inventory[1] = { ...createSlot('rifle'), ammo: 5 };
+    player.inventory[1] = { ...createSlot('rifle'), ammo: 5, reserveAmmo: 0 };
     state.armories = [pickupPoint('rifle', { x: player.x, y: player.y })];
     run(state, 1);
-    assert.equal(player.inventory[1].ammo, 30);
+    assert.equal(player.inventory[1].ammo, 5);
+    assert.equal(player.inventory[1].reserveAmmo, 90);
     assert.equal(player.inventory.filter((slot) => slot?.itemId === 'rifle').length, 1);
   });
 
-  it('no gasta la armería si ya tiene esa arma llena', () => {
+  it('no gasta la armería si ya tiene esa arma con la reserva llena', () => {
     const state = runningMatch();
     const player = state.players[0];
+    player.inventory[0].reserveAmmo = 27;
     state.armories = [pickupPoint('pistol', { x: player.x, y: player.y })];
     run(state, 1);
     assert.equal(state.armories[0].available, true);
@@ -754,3 +814,4 @@ describe('minimapa', () => {
     assert.equal(JSON.stringify(state), before);
   });
 });
+

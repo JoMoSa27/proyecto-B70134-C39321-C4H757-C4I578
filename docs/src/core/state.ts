@@ -123,6 +123,7 @@ function createPlayer(id: string, participant: ParticipantSetup, spawn: Point): 
     inventory: createStartingInventory(),
     activeSlot: 0,
     useCooldown: 0,
+    reloadTimeLeft: 0,
     status: 'alive',
     eliminations: 0,
     eliminatedAt: null,
