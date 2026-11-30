@@ -2,7 +2,7 @@ name: Verificar y publicar
 
 on:
   push:
-    branches: [main, entrega-js-logica-local]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
