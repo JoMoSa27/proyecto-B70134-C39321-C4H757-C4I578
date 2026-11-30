@@ -1,3 +1,4 @@
+import mascotUrl from '../../../assets/hongoArmado.png';
 import type { GameState, Player } from '../../core/types.ts';
 import { splitViewports } from '../rendering/camera.ts';
 
@@ -109,7 +110,7 @@ function createEliminatedView(player: Player): HTMLDivElement {
   card.className = 'tarjeta-eliminado';
 
   const mascot = document.createElement('img');
-  mascot.src = 'assets/hongoArmado.png';
+  mascot.src = mascotUrl;
   mascot.alt = 'Mascota del juego, un hongo soldado, derrotado';
   mascot.className = 'mascota';
   mascot.width = 120;

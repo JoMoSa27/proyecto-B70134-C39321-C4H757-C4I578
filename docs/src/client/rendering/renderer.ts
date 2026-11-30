@@ -1,3 +1,8 @@
+/*
+ * Las imágenes se importan para que Vite las copie al sitio publicado; una
+ * ruta escrita como texto solo funciona con npm run dev.
+ */
+import soldierSpriteUrl from '../../../assets/sprites/soldier1_gun.png';
 import {
   PLAYER_RADIUS,
   PLAYER_MAX_HEALTH
@@ -22,7 +27,7 @@ const soldierSprite: HTMLImageElement = new Image();
 soldierSprite.onerror = () => {
   console.error('Error al cargar el soldado');
 };
-soldierSprite.src = 'assets/sprites/soldier1_gun.png';
+soldierSprite.src = soldierSpriteUrl;
 
 const COLORS = {
   ground: '#526B35',
