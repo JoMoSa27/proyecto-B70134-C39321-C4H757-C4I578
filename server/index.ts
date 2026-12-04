@@ -1,4 +1,3 @@
-
 import express from 'express';
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
@@ -59,6 +58,7 @@ const HOST_ERROR_MESSAGES = {
     NOT_HOST: 'Solo el anfitrión puede hacer esto.',
     INVALID_ACTION: 'Esa acción no corresponde al estado de la sala.',
     INVALID_INPUT: 'El límite debe ser un entero entre 2 y 8.',
+    CAPACITY_BELOW_PLAYERS: 'El límite no puede ser menor que la cantidad de jugadores en la sala.',
     NOT_ENOUGH_PLAYERS: 'Se necesitan al menos 2 jugadores conectados.'
 } as const;
 
@@ -149,29 +149,44 @@ function broadcastLobby(room: Room): void {
     );
 }
 
-function startRoom(room: Room, participants: RoomPlayer[]): void {
+/**
+ * Crea y arranca la partida de una sala. La sala solo cambia (se quitan los
+ * desconectados, se renumeran los jugadores y pasa a 'running') cuando el
+ * GameRunner se creó sin errores.
+ * @param room Sala que arranca.
+ * @param participants Participantes validados por RoomStore.prepareStart.
+ * @returns Verdadero si la partida arrancó; falso si no se pudo crear.
+ */
+function startRoom(room: Room, participants: RoomPlayer[]): boolean {
+    let runner: GameRunner;
+
+    try {
+        runner = new GameRunner(
+            room.id,
+            participants,
+            io,
+            (results) => {
+                if (results !== null) {
+                    roomStore.setLastResults(room.id, results);
+                }
+
+                roomStore.setStatus(room.id, 'waiting');
+                runners.delete(room.id);
+
+                const updatedRoom = roomStore.getRoom(room.id);
+
+                if (updatedRoom) {
+                    broadcastLobby(updatedRoom);
+                }
+            }
+        );
+    } catch (error: unknown) {
+        console.error(`No se pudo crear la partida de la sala ${room.id}:`, error);
+        return false;
+    }
+
+    roomStore.commitStart(room, participants);
     roomStore.setStatus(room.id, 'running');
-
-    const runner = new GameRunner(
-        room.id,
-        participants,
-        io,
-        (results) => {
-            if (results !== null) {
-                roomStore.setLastResults(room.id, results);
-            }
-
-            roomStore.setStatus(room.id, 'waiting');
-            runners.delete(room.id);
-
-            const updatedRoom = roomStore.getRoom(room.id);
-
-            if (updatedRoom) {
-                broadcastLobby(updatedRoom);
-            }
-        }
-    );
-
     runners.set(room.id, runner);
 
     runner.start();
@@ -181,6 +196,7 @@ function startRoom(room: Room, participants: RoomPlayer[]): void {
     }
 
     broadcastLobby(room);
+    return true;
 }
 
 function sendGameStart(socketId: string, playerId: string, runner: GameRunner): void {
@@ -199,9 +215,13 @@ io.on('connection', (socket) => {
     socket.on(SOCKET_EVENTS.ROOM_CREATE, (raw: unknown, ack?: unknown) => {
         const name = normalizeName(extractCreateName(raw));
 
-        if (!name) 
-        {
-            sendError(socket, 'NAME_INVALID', 'El nombre debe tener de 1 a 16 caracteres.');
+        if (!name) {
+            rejectWithAck(socket, ack, 'NAME_INVALID', 'El nombre debe tener de 1 a 16 caracteres.');
+            return;
+        }
+
+        if (roomStore.findBySocket(socket.id)) {
+            rejectWithAck(socket, ack, 'INVALID_ACTION', 'Ya estás en una sala.');
             return;
         }
 
@@ -335,7 +355,9 @@ io.on('connection', (socket) => {
         const result = roomStore.configureRoom(socket.id, maxPlayers);
 
         if (!result.ok) {
-            rejectWithAck(socket, ack, result.code, HOST_ERROR_MESSAGES[result.code]);
+            // Un límite menor que los jugadores actuales es un dato inválido, no un estado inválido.
+            const code = result.code === 'CAPACITY_BELOW_PLAYERS' ? 'INVALID_INPUT' : result.code;
+            rejectWithAck(socket, ack, code, HOST_ERROR_MESSAGES[result.code]);
             return;
         }
 
@@ -352,7 +374,11 @@ io.on('connection', (socket) => {
             return;
         }
 
-        startRoom(result.room, result.participants);
+        if (!startRoom(result.room, result.participants)) {
+            rejectWithAck(socket, ack, 'INVALID_ACTION', 'No se pudo iniciar la partida.');
+            return;
+        }
+
         reply(ack, { success: true });
     });
 

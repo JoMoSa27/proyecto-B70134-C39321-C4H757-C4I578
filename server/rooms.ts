@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { MIN_PLAYERS } from '../docs/src/core/config.ts';
-import type { MatchResults, MatchSetup } from '../docs/src/core/types.ts';
+import type { MatchResults } from '../docs/src/core/types.ts';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 5;
@@ -68,18 +68,25 @@ export type HostActionError =
     | 'INVALID_INPUT'
     | 'NOT_ENOUGH_PLAYERS';
 
+/**
+ * Motivos por los que se rechaza room:config: los de {@link HostActionError} más
+ * pedir un límite menor que los jugadores que ya hay en la sala.
+ */
+export type ConfigureRoomError = HostActionError | 'CAPACITY_BELOW_PLAYERS';
+
 /** 
  * Resultado de room:config. 
  **/
 export type ConfigureRoomResult =
     | { ok: true; room: Room }
-    | { ok: false; code: HostActionError };
+    | { ok: false; code: ConfigureRoomError };
 
 /** 
- * Resultado de validar room:start: lo necesario para arrancar la partida. 
+ * Resultado de validar room:start: la sala y los participantes (los conectados,
+ * en orden de ingreso). No modifica la sala; eso lo hace {@link RoomStore.commitStart}.
  */
 export type PrepareStartResult =
-    | { ok: true; room: Room; setup: MatchSetup; participants: RoomPlayer[] }
+    | { ok: true; room: Room; participants: RoomPlayer[] }
     | { ok: false; code: HostActionError };
 
 /** 
@@ -430,7 +437,7 @@ export class RoomStore {
             return { ok: false, code: 'INVALID_INPUT' };
         }
         if (maxPlayers < room.players.size) {
-            return { ok: false, code: 'INVALID_ACTION' };
+            return { ok: false, code: 'CAPACITY_BELOW_PLAYERS' };
         }
 
         room.maxPlayers = maxPlayers;
@@ -438,12 +445,11 @@ export class RoomStore {
     }
 
     /**
-     * Valida room:start y arma el MatchSetup. Solo participan los jugadores
-     * conectados; los desconectados se quitan de la sala. Renumera a los
-     * participantes como jugador-1..N, igual que el motor, y mantiene al
-     * anfitrión. No cambia el estado a 'running'.
+     * Valida room:start. Solo participan los jugadores conectados. No modifica
+     * la sala: si el arranque falla, la sala queda tal como estaba. Cuando la
+     * partida ya se creó, hay que llamar a {@link RoomStore.commitStart}.
      * @param socketId Socket que pide iniciar.
-     * @returns Sala, setup y participantes en orden, o el motivo del rechazo.
+     * @returns Sala y participantes en orden, o el motivo del rechazo.
      */
     prepareStart(socketId: string): PrepareStartResult {
         const room = this.findBySocket(socketId);
@@ -462,6 +468,18 @@ export class RoomStore {
             return { ok: false, code: 'NOT_ENOUGH_PLAYERS' };
         }
 
+        return { ok: true, room, participants };
+    }
+
+    /**
+     * Aplica a la sala lo que implica arrancar: quita a los desconectados y
+     * renumera a los participantes como jugador-1..N (igual que el motor),
+     * conservando al anfitrión. Se llama solo después de crear la partida con
+     * éxito. No cambia el estado a 'running'.
+     * @param room Sala que arranca.
+     * @param participants Participantes devueltos por prepareStart, en orden.
+     */
+    commitStart(room: Room, participants: RoomPlayer[]): void {
         for (const player of Array.from(room.players.values())) {
             if (!player.connected) {
                 room.players.delete(player.socketId);
@@ -476,13 +494,6 @@ export class RoomStore {
             player.playerId = `jugador-${index + 1}`;
         });
         room.nextPlayerNumber = participants.length + 1;
-
-        const setup: MatchSetup = {
-            mode: 'online',
-            participants: participants.map((player) => ({ name: player.name, controller: 'remote' }))
-        };
-
-        return { ok: true, room, setup, participants };
     }
 
     private readonly now: () => number;

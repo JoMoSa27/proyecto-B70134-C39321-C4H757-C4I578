@@ -56,6 +56,10 @@ export interface RoomResponse {
     //lo mismo que roomId, pero por complicaciones con la implementacion que hizo P1 en el front entonces se dejo asi para que no rompa nada y que el resto igual pueda usar code como acordado
     code?: string;
 
+    /**
+     * Identificador del jugador en la sala. Provisional mientras la sala está en
+     * espera: al iniciar la partida se renumera. La fuente de verdad es `you` en game:start.
+     */
     playerId?: string;
     token?: string;
     status?: 'waiting' | 'running';
@@ -65,6 +69,9 @@ export interface RoomResponse {
 /**
  * Carga útil de game:start: el mapa viaja una sola vez, junto con el
  * identificador del jugador que lo recibe y el estado inicial.
+ * `you` es el playerId definitivo: al iniciar, el servidor quita a los
+ * desconectados y renumera (jugador-1..N), por lo que el playerId recibido
+ * antes en el ack de room:create/join puede haber cambiado.
  */
 export interface GameStartMessage {
     map: import('../docs/src/core/types.ts').GameMap;

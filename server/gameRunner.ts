@@ -55,7 +55,8 @@ export class GameRunner {
             const participant = this.participants[index];
 
             if (participant) {
-                participant.playerId = player.id;
+                // El playerId del participante lo asigna RoomStore.commitStart
+                // (jugador-N, igual que el motor); aquí solo se enlaza el socket.
                 this.playerSockets.set(player.id, participant.socketId);
             }
         });
