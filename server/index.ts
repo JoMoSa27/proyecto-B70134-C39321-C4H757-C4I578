@@ -12,7 +12,7 @@ import { RoomStore, normalizeName, type Room, type RoomPlayer } from './rooms.ts
 
 import type { RoomResponse, ServerErrorCode, GameStartMessage } from './protocol.ts';
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const MAX_MESSAGES_PER_SECOND = 60;
 
 const app = express();
