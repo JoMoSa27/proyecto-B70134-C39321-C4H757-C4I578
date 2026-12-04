@@ -76,14 +76,14 @@ export interface RoomResponse {
 export interface GameStartMessage {
     map: import('../docs/src/core/types.ts').GameMap;
     you: string;
-    state: object;
+    state: Omit<import('../docs/src/core/types.ts').GameState, 'map'>;
 }
 
 /**
  * Carga útil enviada en eventos de sincronización del estado de la partida
  */
 export interface GameStateMessage {
-    state: object;
+    state: Omit<import('../docs/src/core/types.ts').GameState, 'map'>;
     connected: Record<string, boolean>;
     serverTime: number;
 }
@@ -93,5 +93,41 @@ export interface GameStateMessage {
  */
 export interface GameEndMessage {
     results: import('../docs/src/core/types.ts').MatchResults;
+}
+
+/** Resumen público de una sala, enviado a sus integrantes. */
+export interface LobbyUpdateMessage {
+    code: string;
+    id: string;
+    hostId: string;
+    maxPlayers: number;
+    status: 'waiting' | 'running';
+    players: { id: string; playerId: string; name: string; connected: boolean }[];
+    lastResults: import('../docs/src/core/types.ts').MatchResults | null;
+}
+
+/** Entrada permitida desde el cliente junto con su contador de secuencia. */
+export type GameInputMessage = import('../docs/src/core/types.ts').PlayerInput & { seq: number };
+
+/** Eventos que el cliente puede enviar al servidor. */
+export interface ClientToServerEvents {
+    [SOCKET_EVENTS.ROOM_CREATE]: (payload: { name: string }, ack: (response: RoomResponse) => void) => void;
+    [SOCKET_EVENTS.ROOM_JOIN]: (payload: { code: string; name: string }, ack: (response: RoomResponse) => void) => void;
+    [SOCKET_EVENTS.ROOM_REJOIN]: (payload: { code: string; token: string }, ack: (response: RoomResponse) => void) => void;
+    [SOCKET_EVENTS.ROOM_CONFIG]: (payload: { maxPlayers: number }, ack: (response: RoomResponse) => void) => void;
+    [SOCKET_EVENTS.ROOM_START]: (payload: null, ack: (response: RoomResponse) => void) => void;
+    [SOCKET_EVENTS.ROOM_LEAVE]: (payload: null, ack: (response: RoomResponse) => void) => void;
+    [SOCKET_EVENTS.GAME_INPUT]: (payload: GameInputMessage) => void;
+    [SOCKET_EVENTS.PING]: () => void;
+}
+
+/** Eventos que el servidor puede enviar al cliente. */
+export interface ServerToClientEvents {
+    [SOCKET_EVENTS.GAME_START]: (message: GameStartMessage) => void;
+    [SOCKET_EVENTS.GAME_STATE]: (message: GameStateMessage) => void;
+    [SOCKET_EVENTS.GAME_END]: (message: GameEndMessage) => void;
+    [SOCKET_EVENTS.LOBBY_UPDATE]: (message: LobbyUpdateMessage) => void;
+    [SOCKET_EVENTS.SERVER_ERROR]: (error: ServerError) => void;
+    [SOCKET_EVENTS.PONG]: (message: { serverTime: number }) => void;
 }
 
