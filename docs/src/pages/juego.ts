@@ -4,7 +4,7 @@
  */
 
 import { createInitialState, startMatch } from '../core/state.ts';
-import type { GameEvent, GameState, Player } from '../core/types.ts';
+import type { GameEvent, GameState, MatchResults, Player } from '../core/types.ts';
 import { onDocumentReady, requireElement } from '../client/dom.ts';
 import { createGameLoop } from '../client/gameLoop.ts';
 import { readInputs, type InputSource } from '../client/input/inputSource.ts';
@@ -13,21 +13,21 @@ import { createHud, type HudRenderer } from '../client/rendering/hud.ts';
 import { createEffectsLayer, type EffectsLayer } from '../client/rendering/effects.ts';
 import { drawViewMinimap } from '../client/rendering/minimap.ts';
 import { renderFrame, type RenderLayers } from '../client/rendering/renderer.ts';
-import { loadMatchSetup, saveMatchResults } from '../client/session.ts';
 import { updateEliminatedOverlay } from '../client/ui/eliminatedOverlay.ts';
 import { handleGameEvents } from '../client/ui/feedback.ts';
+import { startOnlineGame } from '../client/network/onlineClient.ts';
+import { loadMatchSetup, loadOnlineRoom, saveMatchResults } from '../client/session.ts';
 
 /** Milisegundos que se ve el final de la partida antes de ir a resultados. */
 const RESULTS_DELAY_MS = 3000;
 
-/** Arranca la partida local en la página del tablero. */
+/** Arranca la partida (local u online) en la página del tablero. */
 function startGamePage(): void {
   const board = requireElement('#tablero', HTMLCanvasElement).getContext('2d');
   if (!board) {
     throw new Error('El navegador no permite dibujar en el canvas.');
   }
-  const state = createInitialState(loadMatchSetup());
-  const sources = createLocalInputSources(state.players);
+  const setup = loadMatchSetup();
   const effects = createEffectsLayer();
   const view: GameView = {
     board,
@@ -35,6 +35,17 @@ function startGamePage(): void {
     effects,
     layers: { world: [effects.draw], screen: [drawViewMinimap] },
   };
+  if (setup.mode === 'online') {
+    startOnlineGame({
+      name: setup.participants[0]?.name ?? 'Jugador',
+      roomId: loadOnlineRoom(),
+      render: (current, events) => renderAll(view, current, events),
+      onFinished: endOnlineGame,
+    });
+    return;
+  }
+  const state = createInitialState(setup);
+  const sources = createLocalInputSources(state.players);
   const loop = createGameLoop({
     state,
     readInputs: () => readInputs(sources),
@@ -95,6 +106,15 @@ function endGame(state: GameState, sources: readonly InputSource[]): void {
   if (state.results) {
     saveMatchResults(state.results);
   }
+  window.setTimeout(() => window.location.assign('resultados.html'), RESULTS_DELAY_MS);
+}
+
+/**
+ * Guarda los resultados de una partida online y pasa a resultados.html tras una pausa.
+ * @param results Tabla final que envió el servidor.
+ */
+function endOnlineGame(results: MatchResults): void {
+  saveMatchResults(results);
   window.setTimeout(() => window.location.assign('resultados.html'), RESULTS_DELAY_MS);
 }
 

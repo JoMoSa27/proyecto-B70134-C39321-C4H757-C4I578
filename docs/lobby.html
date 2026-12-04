@@ -68,9 +68,33 @@
 
         <p class="timer">La partida inicia automáticamente al llenarse la sala o tras 60s</p>
 
+        <section class="controles-online" id="controles-online" hidden>
+            <h2>Multijugador online</h2>
+
+            <button type="button" id="crear-sala">
+                Crear sala
+            </button>
+
+            <div>
+                <label for="codigo-sala">Código de sala</label>
+                <input
+                    type="text"
+                    id="codigo-sala"
+                    placeholder="Ejemplo: AURA-7F2K"
+                    maxlength="20"
+                >
+
+                <button type="button" id="unirse-sala">
+                    Unirse a sala
+                </button>
+            </div>
+
+            <p id="estado-conexion"></p>
+        </section>
+
         <nav class="botones-lobby">
-                <a href="juego.html" class="lobby-boton-listo">Listo</a>
-                <a href="index.html" class="lobby-boton-salir">Salir</a>
+            <a href="juego.html" class="lobby-boton-listo">Listo</a>
+            <a href="index.html" class="lobby-boton-salir">Salir</a>
         </nav>
     </main>
 

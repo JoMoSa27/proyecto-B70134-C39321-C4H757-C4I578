@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node", "vite/client"],
+    "noEmit": true
+  },
+  "include": [
+    "server/**/*.ts",
+    "docs/src/core/**/*.ts",
+    "docs/src/client/input/inputSource.ts"
+  ]
+}

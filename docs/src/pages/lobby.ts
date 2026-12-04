@@ -9,7 +9,8 @@
 import type { GameMode, MatchSetup, ParticipantSetup } from '../core/types.ts';
 import { onDocumentReady, requireElement } from '../client/dom.ts';
 import { KEY_HINTS } from '../client/input/keyboard.ts';
-import { saveMatchSetup } from '../client/session.ts';
+import { saveMatchSetup, saveOnlineRoom } from '../client/session.ts';
+
 
 /** Nombre del campo de nickname del formulario de index.html. */
 const NICKNAME_PARAM = 'nombre-usuario';
@@ -25,12 +26,38 @@ const MODE_TEXTS: Record<Exclude<GameMode, 'online'>, { title: string; descripti
 
 /** Prepara el lobby. */
 function startLobbyPage(): void {
+  if (new URLSearchParams(window.location.search).get(MODE_PARAM) === 'online') {
+    startOnlineLobby();
+    return;
+  }
   const mode = readMode();
   const setup = createSetup(mode, readNickname());
   renderHeader(mode);
   renderParticipants(setup.participants);
   requireElement('.lobby-boton-listo', HTMLAnchorElement)
     .addEventListener('click', () => saveMatchSetup(setup));
+}
+
+/** Prepara el lobby del modo online: crear una sala o unirse con un código. */
+function startOnlineLobby(): void {
+  const nickname = readNickname() ?? 'Jugador';
+  requireElement('.codigo-lobby', HTMLHeadingElement).textContent = 'Modo online';
+  requireElement('.encabezado-lobby p', HTMLParagraphElement).textContent = 'Juega en dos ventanas del mismo navegador, cada una con su sala.';
+  requireElement('.titulo-jugadores-lobby', HTMLHeadingElement).textContent = 'Sala';
+  requireElement('.timer', HTMLParagraphElement).textContent = 'Deja el código vacío para crear una sala nueva; en la otra ventana escribe su código.';
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.maxLength = 12;
+  input.placeholder = 'Código de sala (opcional)';
+  input.setAttribute('aria-label', 'Código de sala');
+  const item = document.createElement('li');
+  item.className = 'jugador-lobby';
+  item.append(wrapStrong('h2', nickname), input);
+  requireElement('.lista-jugadores-lobby', HTMLUListElement).replaceChildren(item);
+  requireElement('.lobby-boton-listo', HTMLAnchorElement).addEventListener('click', () => {
+    saveMatchSetup({ mode: 'online', participants: [{ name: nickname, controller: 'remote' }] });
+    saveOnlineRoom(input.value.trim().toUpperCase() || null);
+  });
 }
 
 /**

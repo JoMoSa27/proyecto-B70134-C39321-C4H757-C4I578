@@ -4,11 +4,21 @@
  * Se guardan en sessionStorage y se derivan del estado; no son una
  * segunda fuente de verdad durante la partida.
  */
-
 import type { MatchResults, MatchSetup } from '../core/types.ts';
 
 const SETUP_KEY = 'war-battle:match-setup';
 const RESULTS_KEY = 'war-battle:match-results';
+
+
+const ONLINE_SESSION_KEY = 'war-battle:online-session';
+const ONLINE_KEY = 'war-battle:online-room';
+/**
+ * Representa la sesión activa de un jugador conectado a una sala en línea.
+ */
+export interface OnlineSession {
+    roomId: string;
+    playerId: string;
+}
 
 /** Configuración usada si se abre juego.html sin pasar por el lobby. */
 export const DEFAULT_SETUP: MatchSetup = {
@@ -68,4 +78,54 @@ function readJson<T>(key: string): T | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Guarda los identificadores de la sesión online.
+ * @param session Identificadores asignados por el servidor.
+ */
+export function saveOnlineSession(session: OnlineSession): void {
+    sessionStorage.setItem(ONLINE_SESSION_KEY, JSON.stringify(session));
+}
+
+/**
+ * Recupera los identificadores de la sesión online.
+ * @returns La sesión guardada o null si no existe.
+ */
+export function loadOnlineSession(): OnlineSession | null {
+    const saved = readJson<OnlineSession>(ONLINE_SESSION_KEY);
+
+    if (
+        !saved ||
+        typeof saved.roomId !== 'string' ||
+        typeof saved.playerId !== 'string'
+    ) {
+        return null;
+    }
+
+    return saved;
+}
+
+/**
+ * Elimina los datos de la sesión online.
+ */
+export function clearOnlineSession(): void {
+    sessionStorage.removeItem(ONLINE_SESSION_KEY);
+}
+
+/**
+ * Guarda a qué sala online se quiere entrar desde el lobby.
+ * @param roomId Código de la sala, o null para crear una nueva.
+ */
+export function saveOnlineRoom(roomId: string | null): void {
+  sessionStorage.setItem(ONLINE_KEY, JSON.stringify({ roomId }));
+}
+
+/**
+ * Lee la sala online elegida en el lobby.
+ * @returns El código de la sala, o null si hay que crear una nueva.
+ */
+export function loadOnlineRoom(): string | null {
+  const saved = readJson<{ roomId: string | null }>(ONLINE_KEY);
+  return typeof saved?.roomId === 'string' ? saved.roomId : null;
 }
