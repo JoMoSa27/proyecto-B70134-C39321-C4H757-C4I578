@@ -8,12 +8,15 @@ import type {
     GameState,
     MatchResults,
     PlayerId,
-    PlayerInput
+    PlayerInput,
+    GameMap
 } from '../docs/src/core/types.ts';
 
 import { createIdleInput } from '../docs/src/client/input/inputSource.ts';
 import type { RoomPlayer } from './rooms.ts';
 import { SOCKET_EVENTS } from './protocol.ts';
+
+
 
 export class GameRunner {
     private state: GameState;
@@ -110,6 +113,28 @@ export class GameRunner {
     }
 
     /**
+     * Devuelve el mapa y el estado actual por separado, para el mensaje
+     * game:start (el mapa solo se envía una vez).
+     * @returns Mapa y estado sin el mapa.
+     */
+    getSnapshot(): { map: GameMap; state: Omit<GameState, 'map'> } {
+        const { map, ...state } = this.state;
+        return { map, state };
+    }
+
+    /**
+     * Vincula un socket nuevo con un jugador que se reconectó, para que
+     * sus entradas vuelvan a aceptarse.
+     * @param playerId Jugador del motor ('jugador-N').
+     * @param socketId Socket nuevo.
+     */
+    rebindSocket(playerId: PlayerId, socketId: string): void {
+        if (this.state.players.some((player) => player.id === playerId)) {
+            this.playerSockets.set(playerId, socketId);
+        }
+    }
+
+    /**
      * Ejecuta un tick de simulación.
      */
     private tick(): void {
@@ -148,8 +173,13 @@ export class GameRunner {
         const { map, ...publicState } = this.state;
         void map;
 
+        const connected = Object.fromEntries(
+            this.participants.map((participant) => [participant.playerId, participant.connected])
+        );
+
         this.io.to(this.roomId).emit(SOCKET_EVENTS.GAME_STATE, {
             state: publicState,
+            connected,
             serverTime: Date.now()
         });
     }
