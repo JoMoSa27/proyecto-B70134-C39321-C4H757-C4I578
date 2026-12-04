@@ -5,7 +5,9 @@
 
 import type { MatchResults, ResultRow } from '../core/types.ts';
 import { onDocumentReady } from '../client/dom.ts';
-import { clearOnlineSession, loadMatchResults, loadMatchSetup, loadOnlineSession } from '../client/session.ts';
+import { clearIdentity, loadIdentity } from '../client/net/identity.ts';
+import { connectAndRejoin, leaveRoom } from '../client/net/socket.ts';
+import { loadMatchResults, loadMatchSetup } from '../client/session.ts';
 import { addMatchScore, getTopScores } from '../client/storage.ts';
 import { renderResults } from '../client/ui/results.ts';
 import { renderTopScores } from '../client/ui/topScores.ts';
@@ -41,8 +43,25 @@ function setUpOnlineLinks(): void {
   playAgain.href = `lobby.html?${params.toString()}`;
   playAgain.textContent = 'Volver a la sala';
   leave.textContent = 'Salir de la sesión';
-  // Al salir se olvida la sala, así no vuelve a entrar sin querer.
-  leave.addEventListener('click', () => clearOnlineSession());
+  leave.addEventListener('click', (event) => {
+    event.preventDefault();
+    void leaveSession();
+  });
+}
+
+/**
+ * Avisa al servidor que el jugador se va y lo lleva al inicio.
+ */
+async function leaveSession(): Promise<void> {
+  try {
+    // Esta página abre su propia conexión, así que primero vuelve a la sala.
+    await connectAndRejoin();
+    await leaveRoom();
+  } catch {
+    // Si el servidor no responde, igual se sale.
+  }
+  clearIdentity();
+  window.location.assign('index.html');
 }
 
 /**
@@ -84,9 +103,10 @@ function saveScoresOnce(results: MatchResults): void {
 function getOwnRows(results: MatchResults): ResultRow[] {
   const setup = loadMatchSetup();
   if (setup.mode === 'online') {
-    // Si todavía no está guardada la sesión, se busca por el nombre.
-    const ownId = loadOnlineSession()?.playerId;
-    return results.rows.filter((row) => (ownId ? row.playerId === ownId : row.name === getOwnName()));
+    // En la sala no se repiten nombres, así que se busca por nombre primero.
+    const byName = results.rows.filter((row) => row.name === getOwnName());
+    const ownId = loadIdentity()?.playerId;
+    return byName.length > 0 ? byName : results.rows.filter((row) => row.playerId === ownId);
   }
   const participants = setup.participants;
   return results.rows.filter((row) => {
