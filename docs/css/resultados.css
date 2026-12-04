@@ -292,6 +292,30 @@ main nav li:last-child a {
     box-shadow: var(--brillo);
 }
 
+/* mejores marcadores */
+
+.mejores-marcadores {
+    width: 100%;
+    margin-top: 48px;
+}
+
+.mejores-marcadores caption {font-size: 1.2rem;}
+
+.fecha-marcador {
+    font-family: var(--font-hud);
+    font-size: .8rem;
+    color: var(--other-text);
+}
+
+.sin-marcadores {
+    margin: 16px 0 0;
+    font-family: var(--font-hud);
+    font-size: .8rem;
+    letter-spacing: .1em;
+    text-align: center;
+    color: var(--other-text);
+}
+
 /* Responsive */
 
 @media (width <= 900px) {
