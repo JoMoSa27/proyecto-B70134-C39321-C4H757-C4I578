@@ -1,6 +1,6 @@
 /*
  * Contrato de las fuentes de entrada. El motor no sabe si una intención
- * viene del teclado, de la red (Entrega 06) o de un bot: solo pide un
+ * viene del teclado, de la red o de un bot: solo pide un
  * PlayerInput por jugador en cada tick.
  */
 

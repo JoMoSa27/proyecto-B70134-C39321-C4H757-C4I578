@@ -50,7 +50,8 @@ export type ControllerId = 'local-1' | 'local-2' | 'remote' | 'bot';
 
 /**
  * Modo de juego elegido en el inicio. En 'practice' hay un solo jugador y la
- * partida solo termina si muere; 'online' llega en la Entrega 06.
+ * partida solo termina si muere; el modo online usa simulación autoritativa
+ * del servidor.
  */
 export type GameMode = 'practice' | 'local' | 'online';
 
@@ -198,6 +199,8 @@ export interface Player {
   eliminatedBy: PlayerId | null;
   /** Puesto final; se asigna al ser eliminado o al terminar la partida. */
   placement: number | null;
+  /** Estado de conexión añadido por el cliente online para presentarlo en pantalla. */
+  connected?: boolean;
 }
 
 /** Valor de un eje de movimiento: -1, 0 o 1. */
