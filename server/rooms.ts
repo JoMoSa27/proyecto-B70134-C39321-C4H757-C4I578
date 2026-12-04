@@ -12,6 +12,9 @@ const DISCONNECT_GRACE_MS = 30_000;
 const EMPTY_ROOM_TIMEOUT_MS = 60_000;
 
 
+/**
+ * Representa a un jugador dentro de una sala.
+ */
 export interface RoomPlayer {
     socketId: string;
     playerId: string;
@@ -21,6 +24,9 @@ export interface RoomPlayer {
     disconnectedAt: number | null;
 }
 
+/**
+ * Representa el estado y los participantes de una sala de juego.
+ */
 export interface Room {
     id: string;
     hostId: string;
@@ -482,6 +488,7 @@ export class RoomStore {
     private readonly now: () => number;
 
     /**
+     * Crea la tienda de salas con un reloj que se puede reemplazar en las pruebas.
      * @param now Reloj en milisegundos; por defecto, la hora real.
      */
     constructor(now: () => number = Date.now) {
