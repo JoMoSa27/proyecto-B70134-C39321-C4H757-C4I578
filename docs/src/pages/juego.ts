@@ -15,6 +15,7 @@ import { drawViewMinimap } from '../client/rendering/minimap.ts';
 import { renderFrame, type RenderLayers } from '../client/rendering/renderer.ts';
 import { updateEliminatedOverlay } from '../client/ui/eliminatedOverlay.ts';
 import { handleGameEvents } from '../client/ui/feedback.ts';
+import { getCameraTarget, listenSpectatorKeys } from '../client/ui/spectator.ts';
 import { startOnlineGame } from '../client/network/onlineClient.ts';
 import { loadMatchSetup, loadOnlineRoom, saveMatchResults } from '../client/session.ts';
 
@@ -33,8 +34,9 @@ function startGamePage(): void {
     board,
     renderHud: createHud(document),
     effects,
-    layers: { world: [effects.draw], screen: [drawViewMinimap] },
+    layers: { world: [effects.draw], screen: [drawViewMinimap], cameraTarget: getCameraTarget },
   };
+  listenSpectatorKeys(window);
   if (setup.mode === 'online') {
     startOnlineGame({
       name: setup.participants[0]?.name ?? 'Jugador',

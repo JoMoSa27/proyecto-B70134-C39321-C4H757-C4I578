@@ -101,6 +101,7 @@ function createSession(socket: Socket, panel: WaitingPanel, options: OnlineGameO
   let ownPlayerId: string | null = null;
   let ownIndex = -1;
   let latest: GameState | null = null;
+  let lastTick = -1;
   let pendingEvents: GameEvent[] = [];
   let running = false;
   let finished = false;
@@ -160,6 +161,11 @@ function createSession(socket: Socket, panel: WaitingPanel, options: OnlineGameO
    * @param state Estado que manda el servidor.
    */
   const receiveState = (state: PublicState): void => {
+    // Si la misma foto llega dos veces, la segunda se ignora.
+    if (state.tick <= lastTick) {
+      return;
+    }
+    lastTick = state.tick;
     latest = toClientState(state, ownIndex);
     pendingEvents.push(...state.events);
     if (!running) {

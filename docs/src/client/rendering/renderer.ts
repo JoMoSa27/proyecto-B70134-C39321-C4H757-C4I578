@@ -13,7 +13,8 @@ import type {
   GameState,
   Player,
   ItemId,
-  Obstacle
+  Obstacle,
+  Point
 } from '../../core/types.ts';
 
 import {
@@ -51,6 +52,8 @@ export type ScreenLayer = (
 export interface RenderLayers {
   world: readonly WorldLayer[];
   screen: readonly ScreenLayer[];
+  /** A quién sigue la cámara. Si no se da, sigue al dueño de la vista. */
+  cameraTarget?: (state: GameState, viewer: Player) => Point;
 }
 
 /** Sin capas extra. */
@@ -112,7 +115,7 @@ function renderView(
   viewport: Viewport,
   layers: RenderLayers,
 ): void {
-  const camera = followTarget(viewer, viewport);
+  const camera = followTarget(layers.cameraTarget?.(state, viewer) ?? viewer, viewport);
   context.save();
   context.beginPath();
   context.rect(viewport.x, viewport.y, viewport.width, viewport.height);

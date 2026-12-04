@@ -147,7 +147,8 @@ export function handleGameEvents(events: readonly GameEvent[], state: GameState)
       const player = state.players.find(
         currentPlayer => currentPlayer.id === event.playerId
       );
-      if (!player) {
+      // Solo se avisa a quien juega en esta pantalla.
+      if (!player || !isOwnPlayer(state, player.id)) {
         continue;
       }
 
@@ -214,8 +215,10 @@ export function handleGameEvents(events: readonly GameEvent[], state: GameState)
         break;
 
       case 'damage':
-        playDamageSound();
-        showDamageFlash();
+        if (isOwnPlayer(state, event.targetId)) {
+          playDamageSound();
+          showDamageFlash();
+        }
         break;
 
       case 'elimination':
@@ -223,6 +226,17 @@ export function handleGameEvents(events: readonly GameEvent[], state: GameState)
         break;
     }
   }
+}
+
+/**
+ * Revisa si un jugador se controla desde esta pantalla.
+ * @param state Estado de la partida.
+ * @param playerId Jugador a revisar.
+ * @returns Verdadero si es uno de los de aquí.
+ */
+function isOwnPlayer(state: GameState, playerId: string): boolean {
+  const player = state.players.find(current => current.id === playerId);
+  return player !== undefined && player.controller.startsWith('local');
 }
 
 /**
