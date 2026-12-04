@@ -230,6 +230,7 @@ function drawPlayer(
 
   context.translate(player.x, player.y);
   context.rotate(player.aimAngle);
+  context.globalAlpha = player.connected === false ? 0.45 : 1;
 
   // Dibujar el soldado cuando la imagen esté cargada.
   if (soldierSprite.complete && soldierSprite.naturalWidth > 0) {
@@ -251,13 +252,14 @@ function drawPlayer(
 
   // Nombre del jugador.
   context.save();
+  context.globalAlpha = player.connected === false ? 0.45 : 1;
 
   context.font = 'bold 13px sans-serif';
   context.textAlign = 'center';
   context.fillStyle = '#FFFFFF';
 
   context.fillText(
-    player.name,
+    player.connected === false ? `${player.name} (desconectado)` : player.name,
     player.x,
     player.y - PLAYER_RADIUS - 20
   );

@@ -3,13 +3,14 @@
  * index.html y la guarda al presionar "Listo".
  * - Práctica: un solo jugador en el mapa para probar las mecánicas.
  * - Local: 2 jugadores en el mismo teclado.
- * - Online: llega en la Entrega 06; el botón de inicio está deshabilitado.
+ * - Online: crea o recupera una sala usando la capa de red compartida.
  */
 
 import type { GameMode, MatchSetup, ParticipantSetup } from '../core/types.ts';
 import { onDocumentReady, requireElement } from '../client/dom.ts';
 import { KEY_HINTS } from '../client/input/keyboard.ts';
 import { saveMatchSetup, saveOnlineRoom } from '../client/session.ts';
+import { connectAndRejoin, onConnectError, onError } from '../client/net/socket.ts';
 
 
 /** Nombre del campo de nickname del formulario de index.html. */
@@ -45,6 +46,24 @@ function startOnlineLobby(): void {
   requireElement('.encabezado-lobby p', HTMLParagraphElement).textContent = 'Juega en dos ventanas del mismo navegador, cada una con su sala.';
   requireElement('.titulo-jugadores-lobby', HTMLHeadingElement).textContent = 'Sala';
   requireElement('.timer', HTMLParagraphElement).textContent = 'Deja el código vacío para crear una sala nueva; en la otra ventana escribe su código.';
+  const status = document.createElement('span');
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  status.textContent = 'Conectando…';
+  requireElement('.encabezado-lobby', HTMLElement).append(status);
+  onConnectError(() => {
+    status.textContent = 'Reconectando…';
+  });
+  onError((error) => {
+    status.textContent = error.message;
+  });
+  void connectAndRejoin()
+    .then(() => {
+      status.textContent = 'Conectado';
+    })
+    .catch(() => {
+      status.textContent = 'No se pudo conectar. Intenta de nuevo.';
+    });
   const input = document.createElement('input');
   input.type = 'text';
   input.maxLength = 12;
