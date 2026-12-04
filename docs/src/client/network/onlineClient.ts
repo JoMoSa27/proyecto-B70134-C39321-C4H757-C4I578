@@ -161,7 +161,9 @@ function createSession(socket: Socket, panel: WaitingPanel, options: OnlineGameO
    * Fija quién es este jugador según game:start. Es la fuente de verdad: al
    * iniciar, el servidor quita a los desconectados y renumera los playerId,
    * así que el del ack de crear/unirse y el índice de la sala pueden haber cambiado.
-   * @param message Mensaje game:start: `you` es el playerId definitivo.
+   * @param message Mensaje game:start.
+   * @param message.you Identificador definitivo de este jugador.
+   * @param message.state Estado inicial de la partida enviado por el servidor.
    */
   const startGame = (message: { you: string; state: PublicState }): void => {
     ownPlayerId = message.you;

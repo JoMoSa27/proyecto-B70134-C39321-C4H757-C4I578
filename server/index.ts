@@ -209,7 +209,7 @@ function sendGameStart(socketId: string, playerId: string, runner: GameRunner): 
 }
 
 io.on('connection', (socket) => {
-    console.log(`Cliente conectado: ${socket.id}`);
+    // console.log(`Cliente conectado: ${socket.id}`);
 
     // Crear sala.
     socket.on(SOCKET_EVENTS.ROOM_CREATE, (raw: unknown, ack?: unknown) => {
@@ -446,7 +446,7 @@ io.on('connection', (socket) => {
 
     // Desconexión.
     socket.on('disconnect', () => {
-        console.log(`Cliente desconectado: ${socket.id}`);
+        // console.log(`Cliente desconectado: ${socket.id}`);
 
         rateLimits.delete(socket.id);
 
@@ -483,8 +483,8 @@ async function startServer(): Promise<void> {
     }
 
     httpServer.listen(PORT, '0.0.0.0', () => {
-        console.log(`Servidor iniciado en http://localhost:${PORT}`);
-        console.log(`Socket.IO disponible en el puerto ${PORT}`);
+       // console.log(`Servidor iniciado en http://localhost:${PORT}`);
+       // console.log(`Socket.IO disponible en el puerto ${PORT}`);
     });
 }
 
