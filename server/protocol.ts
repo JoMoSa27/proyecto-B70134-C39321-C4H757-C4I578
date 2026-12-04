@@ -5,9 +5,13 @@
 export const SOCKET_EVENTS = {
     ROOM_CREATE: 'room:create',
     ROOM_JOIN: 'room:join',
+    ROOM_REJOIN: 'room:rejoin',
+    ROOM_LEAVE: 'room:leave',
+    ROOM_CONFIG: 'room:config',
     ROOM_START: 'room:start',
 
     GAME_INPUT: 'game:input',
+    GAME_START: 'game:start',
     GAME_STATE: 'game:state',
     GAME_END: 'game:end',
 
@@ -28,7 +32,11 @@ export type ServerErrorCode =
     | 'ROOM_NOT_FOUND'
     | 'ROOM_FULL'
     | 'ROOM_NOT_READY'
-    | 'RATE_LIMITED';
+    | 'RATE_LIMITED'
+    | 'NAME_INVALID'
+    | 'MATCH_IN_PROGRESS'
+    | 'NOT_ENOUGH_PLAYERS'
+    | 'NOT_HOST';
 
 /**
  * error estructurado enviado desde el servidor
@@ -44,8 +52,31 @@ export interface ServerError {
 export interface RoomResponse {
     success: boolean;
     roomId?: string;
+
+    //lo mismo que roomId, pero por complicaciones con la implementacion que hizo P1 en el front entonces se dejo asi para que no rompa nada y que el resto igual pueda usar code como acordado
+    code?: string;
+
+    /**
+     * Identificador del jugador en la sala. Provisional mientras la sala está en
+     * espera: al iniciar la partida se renumera. La fuente de verdad es `you` en game:start.
+     */
     playerId?: string;
+    token?: string;
+    status?: 'waiting' | 'running';
     error?: ServerError;
+}
+
+/**
+ * Carga útil de game:start: el mapa viaja una sola vez, junto con el
+ * identificador del jugador que lo recibe y el estado inicial.
+ * `you` es el playerId definitivo: al iniciar, el servidor quita a los
+ * desconectados y renumera (jugador-1..N), por lo que el playerId recibido
+ * antes en el ack de room:create/join puede haber cambiado.
+ */
+export interface GameStartMessage {
+    map: import('../docs/src/core/types.ts').GameMap;
+    you: string;
+    state: object;
 }
 
 /**
@@ -53,6 +84,7 @@ export interface RoomResponse {
  */
 export interface GameStateMessage {
     state: object;
+    connected: Record<string, boolean>;
     serverTime: number;
 }
 
@@ -62,3 +94,4 @@ export interface GameStateMessage {
 export interface GameEndMessage {
     results: import('../docs/src/core/types.ts').MatchResults;
 }
+
