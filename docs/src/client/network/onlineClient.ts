@@ -77,6 +77,7 @@ export function startOnlineGame(options: OnlineGameOptions): void {
     session.showMessage(error.message ?? 'El servidor devolvió un error.');
   });
   socket.on(SOCKET_EVENTS.LOBBY_UPDATE, session.updateLobby);
+  socket.on(SOCKET_EVENTS.GAME_START, session.startGame);
   socket.on(SOCKET_EVENTS.GAME_STATE, (message: { state: PublicState }) => session.receiveState(message.state));
   socket.on(SOCKET_EVENTS.GAME_END, (message: { results: MatchResults }) => session.finish(message.results));
 }
@@ -86,6 +87,7 @@ interface Session {
   joinRoom: () => void;
   showMessage: (text: string) => void;
   updateLobby: (lobby: LobbySummary) => void;
+  startGame: (message: { you: string; state: PublicState }) => void;
   receiveState: (state: PublicState) => void;
   finish: (results: MatchResults) => void;
 }
@@ -157,6 +159,19 @@ function createSession(socket: Socket, panel: WaitingPanel, options: OnlineGameO
   };
 
   /**
+   * Fija quién es este jugador según game:start. Es la fuente de verdad: al
+   * iniciar, el servidor quita a los desconectados y renumera los playerId,
+   * así que el del ack de crear/unirse y el índice de la sala pueden haber cambiado.
+   * @param message Mensaje game:start.
+   * @param message.you Identificador definitivo de este jugador.
+   * @param message.state Estado inicial de la partida enviado por el servidor.
+   */
+  const startGame = (message: { you: string; state: PublicState }): void => {
+    ownPlayerId = message.you;
+    ownIndex = message.state.players.findIndex((player) => player.id === message.you);
+  };
+
+  /**
    * Guarda el último estado recibido; con el primero arranca el dibujo y el envío de teclas.
    * @param state Estado que manda el servidor.
    */
@@ -196,7 +211,7 @@ function createSession(socket: Socket, panel: WaitingPanel, options: OnlineGameO
     options.onFinished(results);
   };
 
-  return { joinRoom, showMessage, updateLobby, receiveState, finish };
+  return { joinRoom, showMessage, updateLobby, startGame, receiveState, finish };
 }
 
 /**
