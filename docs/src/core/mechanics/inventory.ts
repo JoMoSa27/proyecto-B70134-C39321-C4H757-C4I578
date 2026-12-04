@@ -1,7 +1,8 @@
 /*
  * Cambio de ranura del inventario.
  *
- * Escribe: player.activeSlot. Emite: 'slot-changed'.
+ * Escribe: player.activeSlot y player.reloadTimeLeft (cambiar de ranura
+ * cancela la recarga). Emite: 'slot-changed'.
  * 'next' salta a la siguiente ranura ocupada (después de la 3 vuelve a la
  * 0); un índice concreto selecciona esa ranura aunque esté vacía.
  */
@@ -25,6 +26,7 @@ export function updateSlotSelection(state: GameState, inputs: PlayerInputs): voi
     const slot = request === 'next' ? findNextOccupiedSlot(player) : request;
     if (slot !== player.activeSlot) {
       player.activeSlot = slot;
+      player.reloadTimeLeft = 0;
       emitEvent(state, { type: 'slot-changed', playerId: player.id, slot });
     }
   }

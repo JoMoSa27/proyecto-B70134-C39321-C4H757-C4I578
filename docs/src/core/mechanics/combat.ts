@@ -8,6 +8,10 @@
  * - botiquín: useMedkit() de consumables.ts;
  * - granada: throwGrenade() de grenades.ts.
  *
+ * Mientras recarga (reload.ts) el arma no dispara. Con el cargador vacío y
+ * reserva disponible no se dispara: reload.ts inicia la recarga sola. Sin
+ * cargador ni reserva se emite 'out-of-ammo'.
+ *
  * Escribe: player.inventory (munición), player.useCooldown, state.projectiles.
  * Emite: 'shot', 'out-of-ammo'.
  */
@@ -21,6 +25,7 @@ import { createEntityId } from '../state.ts';
 import type { GameState, InventorySlot, Player, PlayerInputs, WeaponDefinition } from '../types.ts';
 import { useMedkit } from './consumables.ts';
 import { throwGrenade } from './grenades.ts';
+import { isReloading } from './reload.ts';
 
 /** Distancia extra delante del jugador donde nace el proyectil. */
 const MUZZLE_OFFSET = 4;
@@ -62,16 +67,21 @@ function useActiveItem(state: GameState, player: Player): void {
 }
 
 /**
- * Dispara el arma si tiene munición; si no, avisa.
+ * Dispara el arma si tiene balas en el cargador y no está recargando.
  * @param state Estado de la partida.
  * @param player Jugador que dispara.
  * @param slot Ranura del arma.
  * @param weapon Definición del arma.
  */
 function fireWeapon(state: GameState, player: Player, slot: InventorySlot, weapon: WeaponDefinition): void {
+  if (isReloading(player)) {
+    return;
+  }
   player.useCooldown = weapon.fireInterval;
   if (slot.ammo !== null && slot.ammo <= 0) {
-    emitEvent(state, { type: 'out-of-ammo', playerId: player.id, itemId: weapon.id });
+    if ((slot.reserveAmmo ?? 0) === 0) {
+      emitEvent(state, { type: 'out-of-ammo', playerId: player.id, itemId: weapon.id });
+    }
     return;
   }
   if (slot.ammo !== null) {

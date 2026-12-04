@@ -1,3 +1,8 @@
+/*
+ * Las imágenes se importan para que Vite las copie al sitio publicado; una
+ * ruta escrita como texto solo funciona con npm run dev.
+ */
+import soldierSpriteUrl from '../../../assets/sprites/soldier1_gun.png';
 import {
   PLAYER_RADIUS,
   PLAYER_MAX_HEALTH
@@ -17,12 +22,39 @@ import {
   type Camera,
   type Viewport
 } from './camera.ts';
+import { drawProjectile } from './projectiles.ts';
 
 const soldierSprite: HTMLImageElement = new Image();
 soldierSprite.onerror = () => {
   console.error('Error al cargar el soldado');
 };
-soldierSprite.src = 'assets/sprites/soldier1_gun.png';
+soldierSprite.src = soldierSpriteUrl;
+
+/**
+ * Capa que otro módulo dibuja sobre el mundo, en coordenadas del mapa
+ * (por ejemplo, los efectos de las armas).
+ */
+export type WorldLayer = (context: CanvasRenderingContext2D, state: GameState, viewer: Player) => void;
+
+/**
+ * Capa que otro módulo dibuja sobre una vista, en coordenadas del canvas
+ * (por ejemplo, el minimapa de cada jugador).
+ */
+export type ScreenLayer = (
+  context: CanvasRenderingContext2D,
+  state: GameState,
+  viewer: Player,
+  viewport: Viewport,
+) => void;
+
+/** Capas extra que se dibujan en cada vista. */
+export interface RenderLayers {
+  world: readonly WorldLayer[];
+  screen: readonly ScreenLayer[];
+}
+
+/** Sin capas extra. */
+const NO_LAYERS: RenderLayers = { world: [], screen: [] };
 
 const COLORS = {
   ground: '#526B35',
@@ -55,30 +87,42 @@ const COLORS = {
  * @param context Contexto 2D del canvas del tablero.
  * @param state Estado de la partida (solo lectura).
  */
-export function renderFrame(context: CanvasRenderingContext2D, state: GameState): void {
+export function renderFrame(context: CanvasRenderingContext2D, state: GameState, layers: RenderLayers = NO_LAYERS): void {
   const localPlayers = state.players.filter((player) => player.controller.startsWith('local'));
   const viewports = splitViewports(context.canvas.width, context.canvas.height, localPlayers.length);
   context.fillStyle = COLORS.outside;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
-  localPlayers.forEach((player, index) => renderView(context, state, player, viewports[index]));
+  localPlayers.forEach((player, index) => renderView(context, state, player, viewports[index], layers));
   drawDividers(context, viewports);
 }
 
 /**
- * Dibuja la vista centrada en un jugador.
+ * Dibuja la vista centrada en un jugador: el mundo, las capas de mundo
+ * (efectos) y, encima, las capas de pantalla (minimapa de esa vista).
  * @param context Contexto 2D del canvas.
  * @param state Estado de la partida.
  * @param viewer Jugador que sigue la cámara.
  * @param viewport Región del canvas de esta vista.
+ * @param layers Capas extra que dibujan otros módulos.
  */
-function renderView(context: CanvasRenderingContext2D, state: GameState, viewer: Player, viewport: Viewport): void {
+function renderView(
+  context: CanvasRenderingContext2D,
+  state: GameState,
+  viewer: Player,
+  viewport: Viewport,
+  layers: RenderLayers,
+): void {
   const camera = followTarget(viewer, viewport);
   context.save();
   context.beginPath();
   context.rect(viewport.x, viewport.y, viewport.width, viewport.height);
   context.clip();
+  context.save();
   context.translate(viewport.x - camera.x, viewport.y - camera.y);
   drawWorld(context, state, camera, viewport, viewer);
+  layers.world.forEach((layer) => layer(context, state, viewer));
+  context.restore();
+  layers.screen.forEach((layer) => layer(context, state, viewer, viewport));
   context.restore();
 }
 
@@ -123,16 +167,8 @@ function drawWorld(
       item.slot.itemId, true, 'ground');
   });
 
-  // Proyectiles.
-  state.projectiles.forEach((projectile) => {
-    drawCircle(
-      context,
-      projectile.x,
-      projectile.y,
-      3,
-      COLORS.projectile
-    );
-  });
+  // Proyectiles (cada arma con su estilo, ver projectiles.ts).
+  state.projectiles.forEach((projectile) => drawProjectile(context, projectile));
 
   // Granadas en vuelo.
   state.grenades.forEach((grenade) => {

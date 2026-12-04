@@ -94,8 +94,14 @@ export interface WeaponDefinition extends ItemDefinitionBase {
   projectileSpeed: number;
   /** Distancia máxima que recorre el proyectil antes de desaparecer. */
   range: number;
-  /** Munición con la que se recoge; null = no usa munición (cuchillo). */
-  ammoOnPickup: number | null;
+  /** Balas por cargador; null = no usa munición (cuchillo). */
+  magazineSize: number | null;
+  /** Balas de reserva con las que se recoge el arma (además del cargador lleno). */
+  reserveOnPickup: number;
+  /** Máximo de balas de reserva que se pueden cargar. */
+  maxReserve: number;
+  /** Segundos que tarda en recargar. */
+  reloadTime: number;
   /** Proyectiles por disparo (la escopeta dispara varios). */
   projectilesPerShot: number;
   /** Apertura total en radianes entre el primer y el último proyectil. */
@@ -141,8 +147,10 @@ export interface InventorySlot {
   itemId: ItemId;
   /** Unidades en la ranura: 1 para armas y botiquín, hasta 2 para granadas. */
   quantity: number;
-  /** Munición del arma; null si el objeto no usa munición. */
+  /** Balas en el cargador; null si el objeto no usa munición. */
   ammo: number | null;
+  /** Balas de reserva para recargar; null si el objeto no usa munición. */
+  reserveAmmo: number | null;
 }
 
 /**
@@ -176,6 +184,11 @@ export interface Player {
   activeSlot: SlotIndex;
   /** Segundos que faltan para poder volver a usar un objeto (cadencia, botiquín). */
   useCooldown: number;
+  /**
+   * Segundos que faltan para terminar de recargar el arma de la ranura
+   * activa; 0 si no está recargando. Mientras recarga no puede disparar.
+   */
+  reloadTimeLeft: number;
   status: PlayerStatus;
   /** Eliminaciones conseguidas en la partida. */
   eliminations: number;
@@ -195,7 +208,7 @@ export type Axis = -1 | 0 | 1;
  * la Entrega 06, la red) entrega al motor: las mecánicas nunca leen eventos
  * del DOM directamente.
  *
- * Las acciones de un solo toque (selectSlot, drop) deben llegar en true solo
+ * Las acciones de un solo toque (selectSlot, drop, reload) deben llegar en true solo
  * en el tick en que se presionó la tecla, no mientras se mantiene.
  */
 export interface PlayerInput {
@@ -211,6 +224,8 @@ export interface PlayerInput {
   selectSlot: SlotIndex | 'next' | null;
   /** Soltar al suelo el objeto de la ranura activa. */
   drop: boolean;
+  /** Recargar el arma de la ranura activa. */
+  reload: boolean;
 }
 
 /** Entradas de todos los jugadores en un tick. */
@@ -293,6 +308,32 @@ export interface Obstacle extends Rect {
   id: EntityId;
 }
 
+/** Lado de un edificio. */
+export type BuildingSide = 'north' | 'south' | 'east' | 'west';
+
+/** Puerta: un hueco en uno de los muros del edificio. */
+export interface BuildingDoor {
+  side: BuildingSide;
+  /** Distancia desde la esquina izquierda (norte/sur) o superior (este/oeste) del muro. */
+  offset: number;
+  /** Ancho del hueco en píxeles. */
+  width: number;
+}
+
+/**
+ * Edificio con interior: muros con puertas y un techo. Los muros se
+ * convierten en obstáculos del mapa; el techo tapa el interior para quien
+ * está afuera.
+ */
+export interface Building {
+  id: EntityId;
+  /** Contorno exterior del edificio. */
+  bounds: Rect;
+  /** Grosor de los muros. */
+  wallThickness: number;
+  doors: BuildingDoor[];
+}
+
 /** Datos fijos del mapa. */
 export interface GameMap {
   width: number;
@@ -304,6 +345,8 @@ export interface GameMap {
   armorySpots: { position: Point; itemId: WeaponItemId }[];
   /** Dónde está cada punto de suministro y qué objeto da. */
   supplySpots: { position: Point; itemId: 'medkit' | GrenadeItemId }[];
+  /** Edificios con interior; sus muros ya están incluidos en obstacles. */
+  buildings: Building[];
 }
 
 /** Configuración fija de una fase de la zona. */
@@ -356,6 +399,8 @@ export type GameEvent =
   | { type: 'elimination'; targetId: PlayerId; killerId: PlayerId | null; cause: DamageCause }
   | { type: 'shot'; playerId: PlayerId; itemId: WeaponItemId }
   | { type: 'out-of-ammo'; playerId: PlayerId; itemId: WeaponItemId }
+  | { type: 'reload-started'; playerId: PlayerId; itemId: WeaponItemId }
+  | { type: 'reload-finished'; playerId: PlayerId; itemId: WeaponItemId }
   | { type: 'item-not-usable'; playerId: PlayerId; itemId: ItemId }
   | { type: 'grenade-thrown'; playerId: PlayerId; itemId: GrenadeItemId }
   | { type: 'grenade-exploded'; grenadeId: EntityId; itemId: GrenadeItemId; position: Point }

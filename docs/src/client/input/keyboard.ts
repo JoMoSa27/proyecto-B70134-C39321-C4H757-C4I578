@@ -25,6 +25,15 @@ export interface KeyBindings {
   nextSlot: string;
   /** Soltar el objeto activo. */
   drop: string;
+  /** Recargar el arma activa. */
+  reload: string;
+}
+
+/** Acciones de un solo toque pedidas desde la última lectura. */
+interface OneShotActions {
+  nextSlot: boolean;
+  drop: boolean;
+  reload: boolean;
 }
 
 /** Milisegundos que se conserva el ángulo diagonal al soltar una de sus teclas. */
@@ -39,13 +48,13 @@ interface DiagonalMemory {
 /** Teclas del jugador 1 (lado izquierdo del teclado). */
 export const PLAYER_ONE_KEYS: KeyBindings = {
   up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD',
-  use: 'Space', nextSlot: 'KeyQ', drop: 'KeyE',
+  use: 'Space', nextSlot: 'KeyQ', drop: 'KeyE', reload: 'KeyR',
 };
 
 /** Teclas del jugador 2 (flechas y alrededores). */
 export const PLAYER_TWO_KEYS: KeyBindings = {
   up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
-  use: 'Enter', nextSlot: 'ShiftRight', drop: 'Slash',
+  use: 'Enter', nextSlot: 'ShiftRight', drop: 'Slash', reload: 'Period',
 };
 
 /** Teclas de cada jugador local. */
@@ -56,8 +65,8 @@ export const KEYS_BY_CONTROLLER: Readonly<Partial<Record<ControllerId, KeyBindin
 
 /** Resumen de teclas de cada jugador local, para mostrarlo en el lobby. */
 export const KEY_HINTS: Readonly<Partial<Record<ControllerId, string>>> = {
-  'local-1': 'WASD · Espacio · Q · E',
-  'local-2': 'Flechas · Enter · Shift der. · -',
+  'local-1': 'WASD · Espacio · Q · E · R',
+  'local-2': 'Flechas · Enter · Shift der. · - · .',
 };
 
 /**
@@ -70,8 +79,7 @@ export const KEY_HINTS: Readonly<Partial<Record<ControllerId, string>>> = {
 export function createKeyboardInput(target: Window, playerId: PlayerId, bindings: KeyBindings): InputSource {
   const ownKeys = new Set(Object.values(bindings));
   const pressed = new Set<string>();
-  let nextSlotRequested = false;
-  let dropRequested = false;
+  let actions: OneShotActions = { nextSlot: false, drop: false, reload: false };
   let lastDiagonal: DiagonalMemory | null = null;
 
   const onKeyDown = (event: KeyboardEvent): void => {
@@ -81,8 +89,11 @@ export function createKeyboardInput(target: Window, playerId: PlayerId, bindings
     event.preventDefault();
     pressed.add(event.code);
     if (!event.repeat) {
-      nextSlotRequested ||= event.code === bindings.nextSlot;
-      dropRequested ||= event.code === bindings.drop;
+      actions = {
+        nextSlot: actions.nextSlot || event.code === bindings.nextSlot,
+        drop: actions.drop || event.code === bindings.drop,
+        reload: actions.reload || event.code === bindings.reload,
+      };
     }
   };
   const onKeyUp = (event: KeyboardEvent): void => {
@@ -95,10 +106,9 @@ export function createKeyboardInput(target: Window, playerId: PlayerId, bindings
   target.addEventListener('blur', onBlur);
 
   const read = (): PlayerInput => {
-    const input = buildInput(pressed, bindings, nextSlotRequested, dropRequested);
+    const input = buildInput(pressed, bindings, actions);
     lastDiagonal = keepDiagonalAim(input, lastDiagonal, performance.now());
-    nextSlotRequested = false;
-    dropRequested = false;
+    actions = { nextSlot: false, drop: false, reload: false };
     return input;
   };
   const dispose = (): void => {
@@ -113,11 +123,10 @@ export function createKeyboardInput(target: Window, playerId: PlayerId, bindings
  * Traduce las teclas presionadas a una intención.
  * @param pressed Teclas presionadas en este momento.
  * @param bindings Teclas del jugador.
- * @param nextSlot Si se pidió cambiar de ranura desde la última lectura.
- * @param drop Si se pidió soltar desde la última lectura.
+ * @param actions Acciones de un solo toque pedidas desde la última lectura.
  * @returns Intención del jugador para el tick.
  */
-function buildInput(pressed: ReadonlySet<string>, bindings: KeyBindings, nextSlot: boolean, drop: boolean): PlayerInput {
+function buildInput(pressed: ReadonlySet<string>, bindings: KeyBindings, actions: OneShotActions): PlayerInput {
   const moveX = toAxis(pressed.has(bindings.left), pressed.has(bindings.right));
   const moveY = toAxis(pressed.has(bindings.up), pressed.has(bindings.down));
   const isMoving = moveX !== 0 || moveY !== 0;
@@ -126,8 +135,9 @@ function buildInput(pressed: ReadonlySet<string>, bindings: KeyBindings, nextSlo
     moveY,
     aimAngle: isMoving ? Math.atan2(moveY, moveX) : null,
     use: pressed.has(bindings.use),
-    selectSlot: nextSlot ? 'next' : null,
-    drop,
+    selectSlot: actions.nextSlot ? 'next' : null,
+    drop: actions.drop,
+    reload: actions.reload,
   };
 }
 

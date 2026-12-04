@@ -1,7 +1,8 @@
 /*
- * Catálogo de objetos. La munición es realista (pistola 9, rifle 30,
- * escopeta 6) y no hay recarga: se repone recogiendo la misma arma en una
- * armería. Los demás valores los ajusta Alejandro al probar el balance.
+ * Catálogo de objetos. Cada arma tiene cargador y reserva (pistola 9/18,
+ * rifle 30/60, escopeta 6/12) y se recarga desde la reserva. Recoger la
+ * misma arma suma balas a la reserva. Los demás valores se ajustan al
+ * probar el balance.
  */
 
 import type {
@@ -17,22 +18,26 @@ export const ITEMS: Readonly<Record<ItemId, ItemDefinition>> = {
   pistol: {
     id: 'pistol', name: 'Pistola', category: 'secondary', stackLimit: 1,
     damage: 20, fireInterval: 0.3, projectileSpeed: 900, range: 650,
-    ammoOnPickup: 9, projectilesPerShot: 1, spreadAngle: 0,
+    magazineSize: 9, reserveOnPickup: 18, maxReserve: 27, reloadTime: 1.2,
+    projectilesPerShot: 1, spreadAngle: 0,
   },
   rifle: {
     id: 'rifle', name: 'Rifle', category: 'primary', stackLimit: 1,
     damage: 13, fireInterval: 0.13, projectileSpeed: 1300, range: 1000,
-    ammoOnPickup: 30, projectilesPerShot: 1, spreadAngle: 0,
+    magazineSize: 30, reserveOnPickup: 60, maxReserve: 90, reloadTime: 2,
+    projectilesPerShot: 1, spreadAngle: 0,
   },
   shotgun: {
     id: 'shotgun', name: 'Escopeta', category: 'primary', stackLimit: 1,
     damage: 14, fireInterval: 0.9, projectileSpeed: 1000, range: 350,
-    ammoOnPickup: 6, projectilesPerShot: 6, spreadAngle: 0.35,
+    magazineSize: 6, reserveOnPickup: 12, maxReserve: 18, reloadTime: 2.5,
+    projectilesPerShot: 6, spreadAngle: 0.35,
   },
   knife: {
     id: 'knife', name: 'Cuchillo', category: 'melee', stackLimit: 1,
     damage: 40, fireInterval: 0.4, projectileSpeed: 600, range: 40,
-    ammoOnPickup: null, projectilesPerShot: 1, spreadAngle: 0,
+    magazineSize: null, reserveOnPickup: 0, maxReserve: 0, reloadTime: 0,
+    projectilesPerShot: 1, spreadAngle: 0,
   },
   medkit: {
     id: 'medkit', name: 'Botiquín', category: 'medkit', stackLimit: 1,
@@ -80,9 +85,13 @@ export function isGrenade(item: ItemDefinition): item is GrenadeDefinition {
 /**
  * Crea el contenido de una ranura tal como queda al recoger el objeto.
  * @param itemId Objeto recogido.
- * @returns Ranura con una unidad y la munición inicial si es arma.
+ * @returns Ranura con una unidad y, si es arma de fuego, el cargador lleno
+ *     y su reserva inicial.
  */
 export function createSlot(itemId: ItemId): InventorySlot {
   const item = getItem(itemId);
-  return { itemId, quantity: 1, ammo: isWeapon(item) ? item.ammoOnPickup : null };
+  if (isWeapon(item) && item.magazineSize !== null) {
+    return { itemId, quantity: 1, ammo: item.magazineSize, reserveAmmo: item.reserveOnPickup };
+  }
+  return { itemId, quantity: 1, ammo: null, reserveAmmo: null };
 }

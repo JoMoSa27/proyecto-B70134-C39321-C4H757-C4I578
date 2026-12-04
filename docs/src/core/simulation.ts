@@ -4,16 +4,17 @@
  * podrá ejecutar igual en Node.
  *
  * El orden importa y es el contrato entre módulos:
- *   1. cambio de ranura        (Alejandro)
- *   2. soltar objetos          (Jean)
- *   3. movimiento              (Adrián)
- *   4. uso de objetos          (Alejandro)
- *   5. proyectiles e impactos  (Alejandro)
- *   6. granadas y humo         (Adrián)
- *   7. recogida de objetos     (Jean)
- *   8. zona segura y su daño   (Jean)
- *   9. marca del cazador       (Jean)
- *  10. puestos y fin           (Josué)
+ *   1. cambio de ranura        (inventory.ts)
+ *   2. soltar objetos          (pickups.ts)
+ *   3. movimiento              (movement.ts)
+ *   4. recarga                 (reload.ts)
+ *   5. uso de objetos          (combat.ts, consumables.ts, grenades.ts)
+ *   6. proyectiles e impactos  (projectiles.ts)
+ *   7. granadas y humo         (grenades.ts)
+ *   8. recogida de objetos     (pickups.ts)
+ *   9. zona segura y su daño   (safeZone.ts)
+ *  10. marca del cazador       (hunterMark.ts)
+ *  11. puestos y fin           (match.ts)
  */
 
 import { clearEvents } from './events.ts';
@@ -25,6 +26,7 @@ import { updateSlotSelection } from './mechanics/inventory.ts';
 import { updateMovement } from './mechanics/movement.ts';
 import { updateDrops, updatePickups } from './mechanics/pickups.ts';
 import { updateProjectiles } from './mechanics/projectiles.ts';
+import { updateReload } from './mechanics/reload.ts';
 import { updateSafeZone } from './mechanics/safeZone.ts';
 import type { GameState, PlayerInputs } from './types.ts';
 
@@ -45,6 +47,7 @@ export function step(state: GameState, inputs: PlayerInputs, dt: number): void {
   updateSlotSelection(state, inputs);
   updateDrops(state, inputs);
   updateMovement(state, inputs, dt);
+  updateReload(state, inputs, dt);
   updateItemUse(state, inputs, dt);
   updateProjectiles(state, dt);
   updateGrenades(state, dt);

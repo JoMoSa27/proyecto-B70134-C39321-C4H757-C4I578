@@ -6,11 +6,12 @@
  * GroundItem en la posición del jugador y vaciar la ranura.
  *
  * updatePickups:
- * - bajar respawnTimeLeft de armerías (ARMORY_RESPAWN_TIME) y suministros
- *   (SUPPLY_RESPAWN_TIME) y reactivarlos al llegar a 0;
+ * - bajar respawnTimeLeft de armerías y suministros y reactivarlos al
+ *   llegar a 0. El tiempo depende de la duración de la fase de zona:
+ *   ARMORY_RESPAWN_PHASES y SUPPLY_RESPAWN_PHASES (1 y 0,5 fases);
  * - si un jugador vivo está a menos de PICKUP_RADIUS de un punto
  *   disponible o de un GroundItem, intentar meterlo al inventario:
- *     1. si ya tiene ese arma, recargar su munición;
+ *     1. si ya tiene esa arma, sumar sus balas a la reserva (hasta maxReserve);
  *     2. si es granada y hay una ranura de esa granada con menos de
  *        stackLimit, sumar ahí;
  *     3. si no, usar la primera ranura vacía;
@@ -22,12 +23,13 @@
  * Emite: 'pickup', 'inventory-full', 'item-dropped'.
  */
 
-import { ARMORY_RESPAWN_TIME, PICKUP_RADIUS, SUPPLY_RESPAWN_TIME } from '../config.ts';
+import { ARMORY_RESPAWN_PHASES, PICKUP_RADIUS, SUPPLY_RESPAWN_PHASES } from '../config.ts';
 import { emitEvent } from '../events.ts';
 import { distance } from '../geometry.ts';
 import { createSlot, getItem, isGrenade, isWeapon } from '../items.ts';
 import { findPlayer, getAlivePlayers } from '../queries.ts';
 import { createEntityId } from '../state.ts';
+import { getPhaseDuration } from './safeZone.ts';
 import type {
   GameState,
   GroundItem,
@@ -81,9 +83,10 @@ function dropActiveItem(state: GameState, player: Player): void {
 export function updatePickups(state: GameState, dt: number): void {
   updateRespawnTimers(state.armories, dt);
   updateRespawnTimers(state.supplies, dt);
+  const phaseDuration = getPhaseDuration(state.players.length);
   for (const player of getAlivePlayers(state)) {
-    pickUpFromPoints(state, player, state.armories, ARMORY_RESPAWN_TIME);
-    pickUpFromPoints(state, player, state.supplies, SUPPLY_RESPAWN_TIME);
+    pickUpFromPoints(state, player, state.armories, phaseDuration * ARMORY_RESPAWN_PHASES);
+    pickUpFromPoints(state, player, state.supplies, phaseDuration * SUPPLY_RESPAWN_PHASES);
     pickUpFromGround(state, player);
   }
   releaseDroppedItems(state);
@@ -99,9 +102,12 @@ export function addToInventory(player: Player, slot: InventorySlot): boolean {
   const item = getItem(slot.itemId);
   const sameItem = player.inventory.find((owned) => owned?.itemId === slot.itemId) ?? null;
 
-  // Si ya tiene esa arma, solo se le llena la munición.
+  // Si ya tiene esa arma, sus balas pasan a la reserva, sin pasar del máximo.
   if (sameItem && isWeapon(item)) {
-    sameItem.ammo = Math.max(sameItem.ammo ?? 0, slot.ammo ?? 0);
+    if (item.magazineSize !== null) {
+      const incoming = (slot.ammo ?? 0) + (slot.reserveAmmo ?? 0);
+      sameItem.reserveAmmo = Math.min(item.maxReserve, (sameItem.reserveAmmo ?? 0) + incoming);
+    }
     return true;
   }
   if (sameItem && isGrenade(item) && sameItem.quantity + slot.quantity <= item.stackLimit) {
@@ -121,14 +127,15 @@ export function addToInventory(player: Player, slot: InventorySlot): boolean {
  * Revisa si al jugador le sirve el objeto o ya lo tiene igual.
  * @param player Jugador que recoge.
  * @param slot Objeto en el piso o en el punto.
- * @returns Falso si ya tiene esa arma con la misma munición o más.
+ * @returns Falso si ya tiene esa arma y no le cabe más reserva (o es el cuchillo).
  */
 function isWorthPicking(player: Player, slot: InventorySlot): boolean {
   const owned = player.inventory.find((candidate) => candidate?.itemId === slot.itemId);
-  if (!owned || !isWeapon(getItem(slot.itemId))) {
+  const item = getItem(slot.itemId);
+  if (!owned || !isWeapon(item)) {
     return true;
   }
-  return (slot.ammo ?? 0) > (owned.ammo ?? 0);
+  return item.magazineSize !== null && (owned.reserveAmmo ?? 0) < item.maxReserve;
 }
 
 /**

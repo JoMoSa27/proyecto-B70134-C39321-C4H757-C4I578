@@ -1,16 +1,19 @@
-# Entrega 05: arquitectura y tareas
+# Arquitectura y tareas
 
 Guía para trabajar en paralelo sobre el mismo estado sin pisarnos. Si algo no cuadra,
 avisen a Josué antes de cambiar el contrato (`docs/src/core/types.ts`).
+
+La Entrega 05 está cerrada (20/20). Ahora estamos en la **etapa 2: mejoras de
+jugabilidad**, en la rama `mejoras-jugabilidad`.
 
 ## 1. Arrancar
 
 ```bash
 git fetch
-git switch entrega-js-logica-local
+git switch mejoras-jugabilidad
 npm install
 npm run dev     # abrir http://localhost:5173/ (recarga al guardar)
-npm test        # pruebas del núcleo, sin navegador
+npm test        # pruebas del núcleo y del dibujo, sin navegador
 npm run check   # typecheck + ESLint + pruebas + build; correr antes de cada PR
 ```
 
@@ -18,264 +21,182 @@ El código está en TypeScript dentro de `docs/src/`. Las importaciones llevan l
 `.ts`, así Node ejecuta el núcleo directamente y las pruebas de `tests/core.test.mjs`
 corren sin navegador.
 
-## 2. Qué ya funciona
+## 2. Quién hizo qué
 
-En Inicio se escribe el nickname y se elige el modo:
+### Josué: estructura y bloque principal
 
-| Modo | Qué hace |
+**Entrega 05**
+
+- **Infraestructura:** Vite multipágina, TypeScript estricto, ESLint con documentación
+  obligatoria, pruebas con `node:test` y la GitHub Action que verifica y publica en Pages.
+- **Contrato y datos:** `core/types.ts` (el estado único y todos sus tipos),
+  `core/config.ts`, el catálogo de objetos (`core/items.ts`) y el mapa (`core/map.ts`).
+- **Motor:** estado inicial (`state.ts`), eventos, consultas, reglas de daño, curación,
+  eliminación, ganador, empate y tabla de posiciones (`match.ts`), simulación por tick
+  (`simulation.ts`) y bucle a paso fijo de 30 ticks/s (`client/gameLoop.ts`).
+- **Mecánicas:** movimiento fluido (aceleración, giro suave, diagonales estables),
+  colisiones, cambio de ranura, disparo (cadencia, abanico de la escopeta, cuchillo y
+  asistencia de puntería), proyectiles e impactos, y zona segura con anuncio, cierre y
+  daño (a partir de la versión de Jean).
+- **Cliente:** teclado compartido de dos jugadores, cámara y pantalla dividida, HUD de
+  `juego.html`, paso de datos entre páginas, lobby y modos de juego (práctica, local y
+  online deshabilitado), y el primer dibujo del tablero.
+- **Organización:** reparto de tareas, esqueleto de cada módulo con su `TODO` y esta guía.
+
+**Etapa 2**
+
+- **Recarga:** cargador y reserva, automática al vaciarse y con tecla (`reload.ts`).
+- **Reaparición según la zona:** armerías en 1 fase, suministros en media fase.
+- **Mapa de 4500×4500** con las fases de zona escaladas.
+- **Minimapa propio en cada vista:** solo muestra al dueño de la vista y al cazador
+  (sobre el minimapa de Alejandro).
+- **Balas distintas por arma** (`client/rendering/projectiles.ts`).
+- **Efectos de armas** (`client/rendering/effects.ts`): fogonazos, corte del cuchillo,
+  explosión de granadas, humo, impactos y anillo de recarga.
+- **Capas del renderer** para que cada módulo dibuje en su propio archivo.
+- **Base de los edificios:** tipos `Building` y `BuildingDoor`, `findBuildingAt`,
+  edificio de prueba y `isHiddenFrom` inicial.
+- Arreglo de las imágenes en Pages y Action que publica solo desde `main`.
+
+### Resto del equipo (Entrega 05)
+
+| Persona | Qué hizo |
 |---|---|
-| **Práctica** | Un solo jugador en el mapa, para probar armas, objetos y la zona. La partida solo termina si muere (por la zona) o si sale con "Salir de la partida". |
-| **Local** | 2 jugadores en el mismo teclado, con pantalla dividida. |
-| **Online** | Botón deshabilitado; llega en la Entrega 06. |
+| Jean | Zona segura original, armerías, suministros y objetos en el suelo, soltar objetos, marca del cazador, README y FAQs |
+| Alejandro | Botiquín, minimapa y balance de armas |
+| Adrián | Granadas: lanzamiento, vuelo, explosión y humo |
+| Jordan | Retroalimentación (mensajes, sonidos y feed), resultados, overlay de eliminado y dibujo final con sprites |
 
-Lo que ya está implementado:
+## 3. Qué ya funciona
 
 | Parte | Archivo |
 |---|---|
-| Teclado de los dos jugadores | `client/input/keyboard.ts` |
-| Movimiento con aceleración corta, velocidad constante, giro suave y colisiones | `core/mechanics/movement.ts`, `collisions.ts` |
-| Cambio de ranura | `core/mechanics/inventory.ts` |
-| Disparo con munición, cadencia, escopeta en abanico, cuchillo y asistencia de puntería | `core/mechanics/combat.ts` |
-| Proyectiles, impactos, daño y eliminación | `core/mechanics/projectiles.ts`, `core/match.ts` |
-| Zona: fases, anuncio 20 s antes, cierre gradual y daño (basada en el código de Jean) | `core/mechanics/safeZone.ts` |
-| Ganador, empate, fin de la práctica, puestos y tabla | `core/match.ts` |
-| Bucle a 30 ticks/s, HUD, cámara y dibujo básico | `client/` |
-| Inicio → lobby → juego → resultados | `pages/`, `client/session.ts` |
+| Modos Práctica (1 jugador), Local (2) y Online (deshabilitado) | `pages/lobby.ts`, `index.html` |
+| Movimiento, colisiones y apuntado por teclado con asistencia | `core/mechanics/movement.ts`, `collisions.ts`, `combat.ts` |
+| Inventario de 4 ranuras, recoger y soltar objetos | `core/mechanics/inventory.ts`, `pickups.ts` |
+| Recarga con cargador y reserva | `core/mechanics/reload.ts` |
+| Reaparición según la duración de la fase | `core/config.ts`, `pickups.ts` |
+| Mapa de 4500×4500 | `core/map.ts` |
+| Proyectiles, daño, botiquín, granadas y humo | `core/mechanics/` |
+| Zona segura con anuncio y marca del cazador | `safeZone.ts`, `hunterMark.ts` |
+| Minimapa propio en cada vista | `client/rendering/minimap.ts` |
+| Balas por arma y efectos | `client/rendering/projectiles.ts`, `effects.ts` |
+| HUD, retroalimentación, resultados y overlay de eliminado | `client/` |
 
-Controles: J1 con `W A S D` para moverse, `Espacio` para usar, `Q` para cambiar de ranura
-y `E` para soltar. J2 con las flechas, `Enter`, `Shift` derecho y `-`. Cada jugador apunta
-hacia donde se mueve. Al soltar una diagonal se conserva su ángulo durante 150 ms. Si un
-rival visible está a menos de unos 14° de donde se apunta, el disparo va hacia él
-(`AIM_ASSIST_ANGLE` en `core/config.ts`).
+Controles:
 
-Munición realista y sin recarga: pistola 9, rifle 30, escopeta 6, cuchillo sin límite.
-Recoger un arma que ya se tiene la recarga.
+| | Moverse | Usar | Ranura | Soltar | Recargar |
+|---|---|---|---|---|---|
+| J1 | W A S D | Espacio | Q | E | R |
+| J2 | Flechas | Enter | Shift derecho | - | . |
 
-## 3. Reglas para todos
+Munición (cargador / reserva inicial / reserva máxima / recarga): pistola 9/18/27 en
+1,2 s; rifle 30/60/90 en 2 s; escopeta 6/12/18 en 2,5 s; cuchillo sin munición. Recoger un
+arma que ya se tiene suma sus balas a la reserva.
+
+## 4. Reglas para todos
 
 1. **Un solo estado.** Todo lo de la partida vive en `GameState`. Nadie guarda vida,
-   posiciones, munición ni temporizadores en variables propias.
-2. **`core/` es puro.** Nada de `document`, `window`, `Date.now()` ni `Math.random()`
-   ahí. El servidor de la Entrega 06 va a ejecutar ese mismo código.
+   posiciones, munición ni temporizadores en variables propias. Los efectos visuales no
+   son estado de la partida.
+2. **`core/` es puro.** Nada de `document`, `window`, `Date.now()` ni `Math.random()`.
+   El servidor de la Entrega 06 va a ejecutar ese mismo código.
 3. **Las mecánicas no leen el teclado.** Reciben `PlayerInput`.
 4. **El dibujo solo lee.** `client/rendering` y `client/ui` no modifican el estado.
-5. **Todo daño pasa por `applyDamage()`** y toda curación por `healPlayer()`
-   (`core/match.ts`). Ahí se registran eliminaciones, puestos y el fin de la partida.
-6. **Las mecánicas avisan con eventos** (`emitEvent`), sin texto. La interfaz decide el
-   mensaje o el sonido.
+5. **Todo daño pasa por `applyDamage()`** y toda curación por `healPlayer()`.
+6. **Las mecánicas avisan con eventos** (`emitEvent`), sin texto.
 7. **Tiempos en segundos de simulación**, como cuentas regresivas que bajan con `dt`.
 8. **Cada quien trabaja en sus archivos.** Si necesitan un campo nuevo en el estado, se
    pide y se agrega en `types.ts`.
 9. **Funciones cortas y documentadas.** ESLint exige comentario en las funciones
-   exportadas. Copien el estilo de los archivos que ya están hechos.
+   exportadas.
 10. **Cada mecánica nueva lleva pruebas** en `tests/core.test.mjs`.
 
-## 4. Orden de un tick (`core/simulation.ts`)
+## 5. Orden de un tick (`core/simulation.ts`)
 
-1. `updateSlotSelection`: cambio de ranura
-2. `updateDrops`: soltar objetos (Alejandro)
-3. `updateMovement`: movimiento
-4. `updateItemUse`: disparar; llama a `useMedkit` (Alejandro) y a `throwGrenade` (Adrián)
-5. `updateProjectiles`: proyectiles
-6. `updateGrenades` y `updateSmokeClouds` (Adrián)
-7. `updatePickups`: recoger objetos (Jean)
-8. `updateSafeZone`: zona
-9. `updateHunterMark` (Jean)
-10. `updateMatchEnd`: puestos y fin
+1. cambio de ranura, 2. soltar objetos, 3. movimiento, 4. recarga, 5. uso de objetos,
+6. proyectiles, 7. granadas y humo, 8. recogida, 9. zona, 10. marca del cazador,
+11. puestos y fin.
 
-Después de cada cuadro, `pages/juego.ts` llama a `renderFrame`, `renderMinimap`, el HUD,
-`handleGameEvents` y `updateEliminatedOverlay`.
+Cada cuadro, `pages/juego.ts` dibuja con `renderFrame` y le pasa dos tipos de capas:
+**de mundo** (en coordenadas del mapa, como `effects.draw`) y **de pantalla** (dentro de
+cada vista, como `drawViewMinimap`). Así cada módulo dibuja en su propio archivo.
 
-## 5. Tareas por persona
+## 6. Etapa 2: edificios
 
-| Persona | Tareas |
-|---|---|
-| Jean | Recoger objetos (a partir de su `armories.js`), marca del cazador (su `hunterMark.js`), documentación |
-| Alejandro | Botiquín, soltar objetos, minimapa, balance |
-| Adrián | Granadas y humo, prueba del teclado compartido |
-| Jordan | Retroalimentación, resultados, overlay de eliminado, dibujo final |
-| Josué | Integración, revisión de PR, PR final |
+Lo demás de la etapa ya está hecho; los edificios se reparten entre cuatro. La base ya
+existe:
 
-Cada función ya existe con su firma y un `TODO` que apunta a esta sección. El esqueleto
-ya está conectado en el orden correcto, así que solo hay que rellenar el cuerpo.
+- `Building` y `BuildingDoor` en `core/types.ts`; `map.buildings` en `core/map.ts`.
+- Un **edificio de prueba** en `core/map.ts` (x 600, y 2700, 600×450, puertas al este y
+  al norte) para que todos trabajen sobre los mismos datos desde el inicio.
+- `findBuildingAt(map, punto)` en `core/buildings.ts` dice en qué edificio está un punto.
+- Los muros que devuelve `createBuildingWalls` se agregan solos a `map.obstacles`; el
+  movimiento, las balas y las granadas ya los respetan.
 
-Para probar en el navegador un objeto que todavía no se puede recoger, cambien
-**temporalmente** `createStartingInventory()` en `core/state.ts`, por ejemplo
-`[createSlot('pistol'), createSlot('frag-grenade'), null, null]`. **No suban ese cambio.**
-El modo Práctica sirve para probar cualquier mecánica sin otra persona.
+### Jean: estructura y ubicación
 
-### Jean: recoger objetos, marca del cazador y documentación
+1. **`createBuildingWalls(building)`** en `core/buildings.ts`: devuelve los rectángulos de
+   los cuatro muros (grosor `wallThickness`), partidos donde haya puertas. Una puerta en el
+   lado norte con `offset` 250 y `width` 90 deja un hueco de 90 px a 250 px de la esquina
+   superior izquierda.
+2. **Edificios del mapa:** reemplazar el de prueba por 6 a 8 edificios repartidos en
+   `core/map.ts`, con al menos 2 puertas cada uno y espacio para pasar entre ellos.
+3. **Validación:** ningún punto de aparición, armería ni suministro dentro de un muro (la
+   prueba "mapa de 4500 × 4500" ya lo revisa).
+4. **Documentación:** README y FAQs con la recarga, la reaparición según la zona, el
+   minimapa propio y los edificios.
 
-Tu código de `jean/special-mechanics` se aprovecha. Solo hay que pasarlo al formato del
-tronco; los nombres que cambian están en la sección 6.
+Pruebas: un jugador entra por la puerta pero no atraviesa el muro; una bala choca con el
+muro; los huecos miden lo que dice `width`.
 
-**Tarea 1. `updatePickups(state, dt)`** en `core/mechanics/pickups.ts` (Regla 6), a partir
-de tu `armories.js`
-1. A los puntos inactivos de `state.armories` y `state.supplies`, bájales
-   `respawnTimeLeft`. Al llegar a 0 vuelven a estar disponibles (tu `updateArmoryTimer`).
-2. Por cada jugador vivo a menos de `PICKUP_RADIUS` de un punto disponible, o de un
-   `GroundItem` cuyo `droppedBy` no sea ese jugador, intenta guardar el objeto:
-   1. Si ya tiene esa arma, recarga su munición a `ammoOnPickup`.
-   2. Si es una granada y tiene una ranura de esa granada con menos de `stackLimit`,
-      súmala ahí.
-   3. Si no, ponlo en la primera ranura vacía (`createSlot(itemId)`, de `items.ts`).
-   4. Si no hay espacio, emite `'inventory-full'` y no se recoge.
-3. Si lo recogió: un punto queda `available = false` con `ARMORY_RESPAWN_TIME` o
-   `SUPPLY_RESPAWN_TIME` (tu `markArmoryUsed`); un `GroundItem` se quita de la lista. En
-   los dos casos emite `'pickup'`.
-4. A los `GroundItem` cuyo `droppedBy` ya está a más de `PICKUP_RADIUS` de distancia,
-   ponles `droppedBy = null`.
+### Alejandro: botín y mobiliario interior
 
-En lugar de `giveWeapon`, que reemplazaba el arma, conviene una función
-`addToInventory(player, slot): boolean` que se pueda probar sola. Las posiciones ya están
-en `core/map.ts`.
+1. **Botín adentro:** mover o agregar armerías y suministros dentro de los edificios en
+   `core/map.ts`, coordinando con Jean. Lo mejor (rifle, escopeta) adentro, como premio al
+   riesgo de entrar.
+2. **Mobiliario:** coberturas pequeñas dentro de cada edificio (mesas, cajas) como
+   obstáculos, dejando siempre un camino libre entre puertas.
+3. **Minimapa:** dibujar el contorno de los edificios y sus puertas en
+   `client/rendering/minimap.ts`.
 
-**Tarea 2. `updateHunterMark(state)`** en `core/mechanics/hunterMark.ts` (Regla 7), a
-partir de tu `hunterMark.js`. Tu lógica sirve tal cual; solo cambia cuándo se llama. Antes
-la llamabas después de cada eliminación; ahora se llama en cada tick:
-1. Si el portador está eliminado o no hay portador, la marca pasa al vivo con más
-   eliminaciones (tu `findTopKiller`). Si nadie tiene eliminaciones, queda en null.
-2. Si otro vivo **iguala o supera** las eliminaciones del portador, pasa a ese jugador.
-3. Solo cuando `hunterId` cambia, emite `{ type: 'hunter-changed', hunterId }`.
+Pruebas: cada edificio tiene al menos un punto de botín adentro, ningún mueble tapa una
+puerta y hay un camino libre entre las puertas (se puede revisar con `isBlocked`).
 
-**Tarea 3. Documentación** (README y `docs/faqs.html`):
-- Modos de juego: Práctica, Local (2 jugadores) y Online (próximamente).
-- Controles: solo teclado, apuntando hacia donde se mueve (teclas del punto 2).
-- Regla 2 (apuntado con la dirección de movimiento y asistencia leve) y Regla 6
-  (armerías y puntos de suministro).
-- Regla nueva de inventario y consumibles: 4 ranuras libres, armas y botiquín 1 por
-  ranura, granadas hasta 2, soltar objetos, inventario lleno, munición sin recarga.
+### Adrián: visibilidad y reglas de los edificios
 
-**Tarea 4. Zona:** revisa que `safeZone.ts` haga lo mismo que tu versión y ajusten
-`ZONE_PHASES` en `core/config.ts` si la zona se siente muy lenta o muy rápida.
+1. **`isHiddenFrom(state, viewer, target)`** en `core/visibility.ts`: además del humo, un
+   jugador dentro de un edificio no se ve desde afuera, ni uno de afuera desde adentro,
+   salvo que estén en el mismo edificio (`findBuildingAt`).
+2. **Usarla donde hoy se usa `isInSmoke`** para ocultar: la asistencia de puntería en
+   `core/mechanics/combat.ts` y los efectos en `client/rendering/effects.ts`. Jordan la
+   usa en el renderer.
+3. **Granadas y muros:** la explosión no daña a través de los muros; revisar que la línea
+   entre la granada y el jugador no cruce un muro.
 
-**Pruebas:** recoger un arma, recargar una repetida, acumular granadas hasta 2, que no se
-recoja nada con el inventario lleno, que el punto reaparezca a los 45 o 30 s, y que la
-marca aparezca, cambie al empatar y no quede en un eliminado.
+Pruebas: cada caso de `isHiddenFrom` (los dos afuera, uno adentro, los dos en el mismo
+edificio, humo), y que la explosión no dañe del otro lado de un muro.
 
-### Alejandro: botiquín, soltar objetos, minimapa y balance
+### Jordan: techos y aspecto
 
-**Tarea 1. `useMedkit(state, player, slotIndex)`** en `core/mechanics/consumables.ts`
-1. Si `player.health >= PLAYER_MAX_HEALTH`, no gastes el botiquín, emite
-   `{ type: 'item-not-usable', playerId, itemId: 'medkit' }` y deja
-   `player.useCooldown = 0.5` para no repetir el aviso en cada tick.
-2. Si no, llama a `healPlayer(state, player, healAmount)` (`match.ts`) y a
-   `consumeFromSlot(player, slotIndex)` (`inventory.ts`), y deja
-   `player.useCooldown = useTime`.
+1. **Techos** en `client/rendering/renderer.ts`: si el jugador de esa vista está afuera,
+   el techo tapa el interior del edificio; si está adentro, se ve el interior de su
+   edificio y los demás siguen tapados. El techo se desvanece al entrar, no desaparece
+   de golpe.
+2. **Ocultar con `isHiddenFrom`** en lugar de `isInSmoke`, para que quien está adentro
+   no se vea desde afuera.
+3. **Aspecto:** piso interior distinto al pasto, muros con textura y marco en las
+   puertas, siguiendo la paleta de `tokens.css`.
 
-**Tarea 2. `updateDrops(state, inputs)`** en `core/mechanics/pickups.ts`: si `input.drop`
-y la ranura activa tiene algo, crea un `GroundItem` (id con
-`createEntityId(state, 'objeto')`) en la posición del jugador con `droppedBy = player.id`,
-vacía la ranura y emite `'item-dropped'`. Jean se encarga de que se pueda volver a
-recoger.
-
-**Tarea 3. Minimapa** (`client/rendering/minimap.ts`): mapa escalado al canvas de
-200×200, las 6 armerías siempre visibles, la zona actual, la siguiente cuando
-`zone.nextCenter` no es null (Regla 8), los jugadores locales y el portador de
-`hunterId` (Regla 7). Solo lee el estado.
-
-**Tarea 4. Balance:** jueguen varias partidas y ajusten daño, cadencia y alcance en
-`core/items.ts`, y `AIM_ASSIST_ANGLE` en `core/config.ts`. La munición se mantiene
-realista. Revisen que con la pistola sola se pueda eliminar a alguien (hoy son 5
-impactos de 20).
-
-**Pruebas:** el botiquín cura sin pasar de 100 y no se gasta con la vida llena; al soltar,
-la ranura queda vacía y aparece el objeto en el suelo.
-
-### Adrián: granadas y teclado compartido
-
-**Tarea 1. `throwGrenade(state, player, slotIndex)`** en `core/mechanics/grenades.ts`
-1. Lee la definición con `getItem(slot.itemId)` y confírmala con `isGrenade()`.
-2. Objetivo: `player.x + Math.cos(player.aimAngle) * throwDistance` (lo mismo en y con
-   `sin`).
-3. Agrega a `state.grenades` un `ThrownGrenade`. Su id sale de
-   `createEntityId(state, 'granada')`, sale desde la posición del jugador y su
-   `fuseTimeLeft` es `fuseTime`.
-4. Gasta una unidad con `consumeFromSlot(player, slotIndex)`.
-5. Pon `player.useCooldown = GRENADE_THROW_COOLDOWN` y emite `'grenade-thrown'`.
-
-**Tarea 2. `updateGrenades(state, dt)`**
-1. Baja `fuseTimeLeft` en `dt`.
-2. Mueve la granada hacia su objetivo a `flightSpeed * dt`, sin pasarse. Si la siguiente
-   posición está bloqueada (`isBlocked(state.map, punto, 4)`), se queda donde está.
-3. Cuando `fuseTimeLeft <= 0`:
-   - **Explosiva:** a cada jugador vivo a menos de `effectRadius`, aplica
-     `applyDamage(state, jugador, damage * (1 - distancia / effectRadius), grenade.ownerId, 'grenade')`.
-     Esto incluye a quien la lanzó.
-   - **Humo:** agrega un `SmokeCloud` con `radius = effectRadius` y
-     `timeLeft = smokeDuration`. La asistencia de puntería ya ignora a quien está dentro.
-   - En los dos casos, emite `'grenade-exploded'` y quita la granada (con un `filter`,
-     como en `projectiles.ts`).
-
-**Tarea 3. `updateSmokeClouds(state, dt)`:** baja `timeLeft` y quita las nubes que llegan
-a 0.
-
-**Tarea 4. Teclado:** prueben con el teclado real, con los dos jugadores presionando
-varias teclas a la vez. Si alguna combinación no se registra (ghosting), cambien las
-teclas de `PLAYER_TWO_KEYS` en `client/input/keyboard.ts` (también `KEY_HINTS` y el texto
-de `juego.html`) y avísenle a Jean para las FAQs.
-
-**Pruebas:** la granada sale hacia donde se apunta, la cantidad baja de 2 a 1 y luego la
-ranura queda vacía, la explosiva daña según la distancia, y el humo crea una nube que
-después desaparece.
-
-### Jordan: interfaz
-
-Todo lo de Jordan solo lee el estado. Las clases CSS nuevas van en `docs/css/juego.css`
-o `docs/css/resultados.css`.
-
-**Tarea 1. Retroalimentación** (`client/ui/feedback.ts`). La rúbrica la pide, así que va
-primero.
-- Feed de eliminaciones en `.feed-eliminaciones`: últimas 5, del tipo
-  `'Jugador_01 eliminó a Jugador_02'`, o `'… cayó en la zona'` si `killerId` es null.
-- Mensajes breves para `pickup`, `inventory-full`, `out-of-ammo`, `item-not-usable`,
-  `zone-announced` y `hunter-changed`. Para cada jugador, que el mismo mensaje no se
-  repita durante 1 o 2 segundos.
-- Agrega en `juego.html` un contenedor con `aria-live="polite"` para los mensajes.
-- Sonidos cortos con Web Audio (sin archivos) para disparo, impacto y eliminación, y un
-  destello al recibir `damage`, respetando `prefers-reduced-motion`.
-
-**Tarea 2. Resultados** (`client/ui/results.ts`): título "¡Victoria!" con el ganador,
-"Empate" si `isDraw`, o "Partida terminada" si no hay ganador ni empate (modo práctica).
-Una fila del `<tbody>` por cada `ResultRow` ya ordenado: puesto, nombre, eliminaciones y
-tiempo (`formatTime` de `client/format.ts`). Si `results` es null, un mensaje con enlace
-al inicio.
-
-**Tarea 3. Overlay de eliminado** (`client/ui/eliminatedOverlay.ts`): cuando un jugador
-local queda eliminado, mostrar sobre su mitad de la pantalla la tarjeta de
-`eliminado.html` (mismo marcado y estilos de `eliminado.css`) con su puesto
-(`placement`) y sus eliminaciones. La partida sigue detrás.
-
-**Tarea 4. Dibujo final** (`client/rendering/renderer.ts`)
-- Íconos o colores distintos por tipo de objeto en armerías, suministros y
-  `state.groundItems`.
-- Granadas en vuelo (`state.grenades`) y nubes de humo (`state.smokeClouds`).
-- **Humo:** en la vista de cada jugador, no dibujar a los **otros** jugadores que estén
-  dentro de una nube (`isInSmoke` de `core/queries.ts`).
-- Nombre y barra de vida sobre cada jugador, y una marca visible sobre `state.hunterId`.
-
-### Josué: integración
-
-- Revisar y fusionar los PR hacia `entrega-js-logica-local`.
-- Abrir el PR final hacia `main` y dejarlo abierto para revisión.
-
-## 6. Pasar el código de la rama de Jean
-
-| En `jean/special-mechanics` | En el tronco |
-|---|---|
-| `player.alive` | `player.status === 'alive'` (`isAlive(player)` de `queries.ts`) |
-| `player.kills` | `player.eliminations` |
-| `player.weapon`, `player.ammo` | `player.inventory` (4 ranuras) y `player.activeSlot` |
-| `armory.weapon` | `armory.itemId` |
-| `ARMORY_LIST` (mapa 1280×720) | `DEFAULT_MAP.armorySpots` en `core/map.ts` (3000×3000) |
-| `RESPAWN_TIME`, `ARMORY_RADIUS` | `ARMORY_RESPAWN_TIME`, `PICKUP_RADIUS` en `core/config.ts` |
-| `damagePlayer()` de la zona | `applyDamage()` de `core/match.ts` (ya integrado) |
-| `state.messages` con texto | `emitEvent()` sin texto; Jordan arma el mensaje |
+Pruebas con el contexto falso (`recordingContext`): con el jugador afuera se dibuja el
+techo; con el jugador adentro, no.
 
 ## 7. Git
 
-- Rama del equipo: `entrega-js-logica-local`.
-- Cada quien trabaja en su rama (`jean/recogida-cazador`, `alejandro/botiquin-minimapa`,
-  `adrian/granadas`, `jordan/interfaz`) y abre un PR hacia `entrega-js-logica-local`
-  después de pasar `npm run check`.
-- Al final, un PR de `entrega-js-logica-local` hacia `main`, que queda abierto.
+- Rama de la etapa: `mejoras-jugabilidad`.
+- Cada quien trabaja en su rama (`jean/edificios`, `alejandro/botin`,
+  `adrian/visibilidad`, `jordan/techos`) y abre un PR hacia `mejoras-jugabilidad`
+  después de pasar `npm run check`. Cada PR lo revisa otra persona del equipo antes de
+  fusionarlo.
+- Al final, un PR de `mejoras-jugabilidad` hacia `main`. Pages publica solo lo que está
+  en `main`.

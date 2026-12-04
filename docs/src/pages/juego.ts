@@ -10,8 +10,9 @@ import { createGameLoop } from '../client/gameLoop.ts';
 import { readInputs, type InputSource } from '../client/input/inputSource.ts';
 import { createKeyboardInput, KEYS_BY_CONTROLLER } from '../client/input/keyboard.ts';
 import { createHud, type HudRenderer } from '../client/rendering/hud.ts';
-import { renderMinimap } from '../client/rendering/minimap.ts';
-import { renderFrame } from '../client/rendering/renderer.ts';
+import { createEffectsLayer, type EffectsLayer } from '../client/rendering/effects.ts';
+import { drawViewMinimap } from '../client/rendering/minimap.ts';
+import { renderFrame, type RenderLayers } from '../client/rendering/renderer.ts';
 import { loadMatchSetup, saveMatchResults } from '../client/session.ts';
 import { updateEliminatedOverlay } from '../client/ui/eliminatedOverlay.ts';
 import { handleGameEvents } from '../client/ui/feedback.ts';
@@ -22,17 +23,22 @@ const RESULTS_DELAY_MS = 3000;
 /** Arranca la partida local en la página del tablero. */
 function startGamePage(): void {
   const board = requireElement('#tablero', HTMLCanvasElement).getContext('2d');
-  const minimap = requireElement('#minimapa', HTMLCanvasElement).getContext('2d');
-  if (!board || !minimap) {
+  if (!board) {
     throw new Error('El navegador no permite dibujar en el canvas.');
   }
   const state = createInitialState(loadMatchSetup());
   const sources = createLocalInputSources(state.players);
-  const renderHud = createHud(document);
+  const effects = createEffectsLayer();
+  const view: GameView = {
+    board,
+    renderHud: createHud(document),
+    effects,
+    layers: { world: [effects.draw], screen: [drawViewMinimap] },
+  };
   const loop = createGameLoop({
     state,
     readInputs: () => readInputs(sources),
-    render: (current, events) => renderAll({ board, minimap, renderHud }, current, events),
+    render: (current, events) => renderAll(view, current, events),
     onFinished: (finished) => endGame(finished, sources),
   });
   startMatch(state);
@@ -55,11 +61,14 @@ function createLocalInputSources(players: readonly Player[]): InputSource[] {
   return sources;
 }
 
-/** Superficies donde se dibuja la partida. */
+/** Superficies y capas donde se dibuja la partida. */
 interface GameView {
   board: CanvasRenderingContext2D;
-  minimap: CanvasRenderingContext2D;
   renderHud: HudRenderer;
+  /** Efectos visuales de las armas (fogonazos, cortes, recargas). */
+  effects: EffectsLayer;
+  /** Capas extra que el renderer dibuja en cada vista. */
+  layers: RenderLayers;
 }
 
 /**
@@ -69,8 +78,8 @@ interface GameView {
  * @param events Eventos desde el cuadro anterior.
  */
 function renderAll(view: GameView, state: GameState, events: readonly GameEvent[]): void {
-  renderFrame(view.board, state);
-  renderMinimap(view.minimap, state);
+  view.effects.handleEvents(events, state);
+  renderFrame(view.board, state, view.layers);
   view.renderHud(state);
   handleGameEvents(events, state);
   updateEliminatedOverlay(state);

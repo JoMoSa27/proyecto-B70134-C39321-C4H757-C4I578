@@ -6,7 +6,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { renderMinimap } from '../docs/src/client/rendering/minimap.ts';
+import { createEffectsLayer } from '../docs/src/client/rendering/effects.ts';
+import { drawViewMinimap, renderMinimap } from '../docs/src/client/rendering/minimap.ts';
+import { DEFAULT_MAP } from '../docs/src/core/map.ts';
+import { isBlocked } from '../docs/src/core/mechanics/collisions.ts';
 import { PLAYER_RADIUS, PLAYER_SPEED, TICK_DURATION, ZONE_ANNOUNCE_TIME, GRENADE_THROW_COOLDOWN  } from '../docs/src/core/config.ts';
 import { createSlot, ITEMS } from '../docs/src/core/items.ts';
 import { applyDamage } from '../docs/src/core/match.ts';
@@ -186,10 +189,11 @@ describe('disparo e impactos', () => {
     assert.equal(target.health, 100);
   });
 
-  it('sin munición no dispara y avisa', () => {
+  it('sin cargador ni reserva no dispara y avisa', () => {
     const state = runningMatch();
     const shooter = state.players[0];
     shooter.inventory[0].ammo = 0;
+    shooter.inventory[0].reserveAmmo = 0;
     run(state, 1, { [shooter.id]: { use: true } });
     assert.equal(state.projectiles.length, 0);
     assert.ok(state.events.some((event) => event.type === 'out-of-ammo'));
@@ -404,6 +408,74 @@ function ticksFor(seconds) {
   return Math.ceil(seconds / TICK_DURATION);
 }
 
+describe('recarga', () => {
+  it('se recarga sola al vaciar el cargador y pasa balas de la reserva', () => {
+    const state = runningMatch();
+    const shooter = state.players[0];
+    shooter.inventory[0].ammo = 1;
+    run(state, 1, { [shooter.id]: { use: true, aimAngle: Math.PI } });
+    run(state, 1);
+    assert.ok(shooter.reloadTimeLeft > 0, 'empezó a recargar');
+    assert.ok(state.events.some((event) => event.type === 'reload-started'));
+    run(state, ticksFor(1.3));
+    assert.equal(shooter.reloadTimeLeft, 0);
+    assert.equal(shooter.inventory[0].ammo, 9);
+    assert.equal(shooter.inventory[0].reserveAmmo, 9);
+  });
+
+  it('con la tecla de recargar llena el cargador aunque no esté vacío', () => {
+    const state = runningMatch();
+    const shooter = state.players[0];
+    shooter.inventory[0].ammo = 6;
+    run(state, 1, { [shooter.id]: { reload: true } });
+    run(state, ticksFor(1.3));
+    assert.equal(shooter.inventory[0].ammo, 9);
+    assert.equal(shooter.inventory[0].reserveAmmo, 15);
+  });
+
+  it('no dispara mientras recarga', () => {
+    const state = runningMatch();
+    const shooter = state.players[0];
+    shooter.inventory[0].ammo = 6;
+    run(state, 1, { [shooter.id]: { reload: true } });
+    run(state, 10, { [shooter.id]: { use: true, aimAngle: Math.PI } });
+    assert.equal(state.projectiles.length, 0);
+    assert.equal(shooter.inventory[0].ammo, 6);
+  });
+
+  it('cambiar de ranura cancela la recarga', () => {
+    const state = runningMatch();
+    const shooter = state.players[0];
+    shooter.inventory[0].ammo = 6;
+    shooter.inventory[1] = createSlot('rifle');
+    run(state, 1, { [shooter.id]: { reload: true } });
+    run(state, 1, { [shooter.id]: { selectSlot: 1 } });
+    assert.equal(shooter.reloadTimeLeft, 0);
+    run(state, ticksFor(1.5), { [shooter.id]: { selectSlot: 0 } });
+    assert.equal(shooter.inventory[0].ammo, 6);
+  });
+
+  it('sin reserva no recarga', () => {
+    const state = runningMatch();
+    const shooter = state.players[0];
+    shooter.inventory[0].ammo = 3;
+    shooter.inventory[0].reserveAmmo = 0;
+    run(state, 1, { [shooter.id]: { reload: true } });
+    assert.equal(shooter.reloadTimeLeft, 0);
+  });
+});
+
+describe('reaparición según la zona', () => {
+  it('con 4 jugadores la armería tarda una fase completa (90 s)', () => {
+    const state = runningMatch(3);
+    state.players.push({ ...state.players[2], id: 'jugador-4', x: 900, y: 900 });
+    const player = state.players[0];
+    state.armories = [pickupPoint('rifle', { x: player.x, y: player.y })];
+    run(state, 1);
+    assert.ok(Math.abs(state.armories[0].respawnTimeLeft - 90) < 0.01);
+  });
+});
+
 describe('recogida de objetos', () => {
   it('recoge un arma y la armería vuelve a los 45 s', () => {
     const state = runningMatch();
@@ -422,19 +494,21 @@ describe('recogida de objetos', () => {
     assert.equal(state.armories[0].available, true);
   });
 
-  it('si ya tiene esa arma, solo le llena la munición', () => {
+  it('si ya tiene esa arma, suma sus balas a la reserva sin pasar del máximo', () => {
     const state = runningMatch();
     const player = state.players[0];
-    player.inventory[1] = { ...createSlot('rifle'), ammo: 5 };
+    player.inventory[1] = { ...createSlot('rifle'), ammo: 5, reserveAmmo: 0 };
     state.armories = [pickupPoint('rifle', { x: player.x, y: player.y })];
     run(state, 1);
-    assert.equal(player.inventory[1].ammo, 30);
+    assert.equal(player.inventory[1].ammo, 5);
+    assert.equal(player.inventory[1].reserveAmmo, 90);
     assert.equal(player.inventory.filter((slot) => slot?.itemId === 'rifle').length, 1);
   });
 
-  it('no gasta la armería si ya tiene esa arma llena', () => {
+  it('no gasta la armería si ya tiene esa arma con la reserva llena', () => {
     const state = runningMatch();
     const player = state.players[0];
+    player.inventory[0].reserveAmmo = 27;
     state.armories = [pickupPoint('pistol', { x: player.x, y: player.y })];
     run(state, 1);
     assert.equal(state.armories[0].available, true);
@@ -464,15 +538,15 @@ describe('recogida de objetos', () => {
     assert.ok(state.events.some((event) => event.type === 'inventory-full'));
   });
 
-  it('el suministro vuelve a los 30 s', () => {
+  it('el suministro vuelve en media fase (22,5 s con 2 jugadores)', () => {
     const state = runningMatch();
     const player = state.players[0];
     state.supplies = [pickupPoint('medkit', { x: player.x, y: player.y })];
     run(state, 1);
     player.x += 200;
-    run(state, ticksFor(29));
+    run(state, ticksFor(22));
     assert.equal(state.supplies[0].available, false);
-    run(state, ticksFor(1.1));
+    run(state, ticksFor(0.6));
     assert.equal(state.supplies[0].available, true);
   });
 
@@ -690,7 +764,7 @@ function recordingContext() {
 }
 
 describe('minimapa', () => {
-  const FACTOR = 200 / 3000;
+  const FACTOR = 200 / 4500;
 
   /**
    * Busca las llamadas de un tipo de dibujo.
@@ -721,8 +795,8 @@ describe('minimapa', () => {
     assert.ok(radii(calls).includes(Math.round(state.zone.radius * FACTOR * 100) / 100));
     assert.ok(!radii(calls).includes(40));
 
-    state.zone.nextCenter = { x: 1500, y: 1500 };
-    state.zone.nextRadius = 600;
+    state.zone.nextCenter = { x: 2250, y: 2250 };
+    state.zone.nextRadius = 900;
     const announced = recordingContext();
     renderMinimap(announced.context, state);
     assert.ok(radii(announced.calls).includes(40));
@@ -752,5 +826,83 @@ describe('minimapa', () => {
     const before = JSON.stringify(state);
     renderMinimap(recordingContext().context, state);
     assert.equal(JSON.stringify(state), before);
+  });
+});
+
+describe('minimapa de cada vista', () => {
+  const VIEWPORT = { x: 0, y: 0, width: 640, height: 720 };
+  const playerDots = (calls) => calls.filter((call) => call.name === 'arc' && call.args[2] === 4).length;
+
+  it('solo muestra al dueño de la vista, no al rival', () => {
+    const state = bigMatch(2);
+    const { context, calls } = recordingContext();
+    drawViewMinimap(context, state, state.players[0], VIEWPORT);
+    assert.equal(playerDots(calls), 1);
+  });
+
+  it('muestra al rival solo si lleva la marca del cazador', () => {
+    const state = bigMatch(2);
+    state.hunterId = state.players[1].id;
+    const { context, calls } = recordingContext();
+    drawViewMinimap(context, state, state.players[0], VIEWPORT);
+    assert.equal(calls.filter((call) => call.name === 'arc' && call.args[2] === 8).length, 1);
+  });
+});
+
+describe('mapa de 4500 × 4500', () => {
+  it('ningún punto de aparición, armería ni suministro queda dentro de un muro', () => {
+    const points = [
+      ...DEFAULT_MAP.spawnPoints,
+      ...DEFAULT_MAP.armorySpots.map((spot) => spot.position),
+      ...DEFAULT_MAP.supplySpots.map((spot) => spot.position),
+    ];
+    assert.equal(DEFAULT_MAP.width, 4500);
+    assert.deepEqual(points.filter((point) => isBlocked(DEFAULT_MAP, point, PLAYER_RADIUS + 2)), []);
+  });
+});
+
+describe('efectos de armas', () => {
+  /**
+   * Reloj falso para controlar el tiempo de los efectos.
+   * @returns Reloj y función para avanzarlo.
+   */
+  const fakeClock = () => {
+    let time = 0;
+    return { now: () => time, advance: (ms) => { time += ms; } };
+  };
+
+  it('un disparo crea un fogonazo que desaparece solo', () => {
+    const state = bigMatch(2);
+    const clock = fakeClock();
+    const effects = createEffectsLayer(clock.now);
+    effects.handleEvents([{ type: 'shot', playerId: state.players[0].id, itemId: 'pistol' }], state);
+    const first = recordingContext();
+    effects.draw(first.context, state, state.players[0]);
+    assert.ok(first.calls.some((call) => call.name === 'fill'));
+    clock.advance(500);
+    const later = recordingContext();
+    effects.draw(later.context, state, state.players[0]);
+    assert.ok(!later.calls.some((call) => call.name === 'fill'));
+  });
+
+  it('la granada explosiva dibuja su explosión con el radio de la granada', () => {
+    const state = bigMatch(2);
+    const clock = fakeClock();
+    const effects = createEffectsLayer(clock.now);
+    effects.handleEvents([{ type: 'grenade-exploded', grenadeId: 'g', itemId: 'frag-grenade', position: { x: 100, y: 100 } }], state);
+    clock.advance(540);
+    const { context, calls } = recordingContext();
+    effects.draw(context, state, state.players[0]);
+    const radii = calls.filter((call) => call.name === 'arc').map((call) => call.args[2]);
+    assert.ok(radii.some((radius) => radius > ITEMS['frag-grenade'].effectRadius * 0.9));
+  });
+
+  it('el cuchillo dibuja un corte en arco', () => {
+    const state = bigMatch(2);
+    const effects = createEffectsLayer(() => 0);
+    effects.handleEvents([{ type: 'shot', playerId: state.players[0].id, itemId: 'knife' }], state);
+    const { context, calls } = recordingContext();
+    effects.draw(context, state, state.players[0]);
+    assert.ok(calls.some((call) => call.name === 'arc' && call.args[2] === 48));
   });
 });
