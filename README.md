@@ -178,19 +178,28 @@ El resultado depende por tanto de la puntería, la elección de ruta, el conocim
 | Adrián Rodríguez | Frontend | Estructura semántica del HTML, diseño responsive y cumplimiento de validadores y linters. Lidera las entregas de HTML y CSS. |
 | Jordan Obando Brenes | Frontend | Maquetación de la pantalla de resultados. |
 
-## 5. Tecnologías previstas
+## 5. Tecnologías
 
-- **Lenguaje:** TypeScript (cliente y servidor)
-- **Servidor:** Node.js con WebSockets
-- **Cliente:** Canvas 2D en navegador
-- **Estructura:** monorepo con paquete compartido de lógica de simulación entre cliente y servidor
-- **Control de versiones e integración:** Git, GitHub, GitHub Actions
+- **Lenguaje:** TypeScript en el cliente y en el servidor.
+- **Servidor:** Node.js con Express y Socket.IO.
+- **Cliente:** Canvas 2D en el navegador, armado con Vite.
+- **Lógica compartida:** el motor del juego (`docs/src/core`) es el mismo en el cliente y en el servidor.
+- **Calidad:** pruebas con `node:test`, ESLint y Stylelint.
+- **Integración:** Git, GitHub y GitHub Actions, que publica el sitio en GitHub Pages.
 
 ---
 
 ## 6. Estado del proyecto
 
-En fase de propuesta. Pendiente de aprobación de la Entrega 1.
+El juego se puede jugar en tres modos:
+
+- **Práctica:** un jugador solo para probar las armas, los objetos y la zona.
+- **Local:** dos jugadores en el mismo teclado, con la pantalla dividida.
+- **En línea:** de 2 a 8 jugadores en salas con código. El servidor lleva la
+  partida, y los jugadores pueden reconectarse si se les cae la conexión.
+
+Los modos Práctica y Local funcionan en el sitio publicado. El modo en línea
+necesita el servidor corriendo (ver la sección 9).
 
 ---
 
@@ -229,13 +238,15 @@ npm run server
 El servidor queda en el puerto 3000. Cada jugador abre una ventana en
 http://localhost:3000, crea una sala o se une con su código.
 
-Para jugar desde otras computadoras de la misma red, se usa la IP de la
-computadora que tiene el servidor, por ejemplo http://192.168.1.20:3000.
-Para ver la IP:
+Al arrancar, el servidor muestra las direcciones para entrar, por ejemplo:
 
-- macOS: `ipconfig getifaddr en0`
-- Windows: `ipconfig` (la línea "Dirección IPv4")
-- Linux: `hostname -I`
+```text
+Servidor listo.
+En esta computadora: http://localhost:3000
+Desde otra computadora de la red: http://192.168.1.20:3000
+```
+
+Las otras computadoras de la misma red usan la segunda dirección.
 
 ### Varias ventanas en la misma computadora
 

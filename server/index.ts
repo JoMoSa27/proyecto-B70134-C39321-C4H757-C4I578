@@ -1,5 +1,6 @@
 import express from 'express';
 import { createServer } from 'node:http';
+import { networkInterfaces } from 'node:os';
 import { resolve } from 'node:path';
 import { Server } from 'socket.io';
 import { createServer as createViteServer } from 'vite';
@@ -483,9 +484,25 @@ async function startServer(): Promise<void> {
     }
 
     httpServer.listen(PORT, '0.0.0.0', () => {
-       // console.log(`Servidor iniciado en http://localhost:${PORT}`);
-       // console.log(`Socket.IO disponible en el puerto ${PORT}`);
+        const lines = [
+            'Servidor listo.',
+            `En esta computadora: http://localhost:${PORT}`,
+            ...getLanAddresses().map((ip) => `Desde otra computadora de la red: http://${ip}:${PORT}`)
+        ];
+        process.stdout.write(`${lines.join('\n')}\n`);
     });
+}
+
+/**
+ * Busca las IP de esta computadora en la red local.
+ * @returns Las direcciones IPv4 que no son internas.
+ */
+function getLanAddresses(): string[] {
+    return Object.values(networkInterfaces())
+        .flat()
+        .filter((net) => net !== undefined && net.family === 'IPv4' && !net.internal)
+        .map((net) => net?.address ?? '')
+        .filter((address) => address !== '');
 }
 
 startServer().catch((error: unknown) => {
