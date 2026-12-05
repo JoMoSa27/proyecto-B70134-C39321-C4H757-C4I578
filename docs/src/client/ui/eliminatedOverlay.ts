@@ -67,6 +67,7 @@ export function updateEliminatedOverlay(state: GameState): void {
 
     updateCardContent(view, player);
     updateWatchLabel(view, state, player);
+    showResultsWhenFinished(view, state);
 
     // Obtener la mitad que corresponde a este jugador.
     const viewport = viewports[index];
@@ -152,6 +153,11 @@ function createEliminatedView(player: Player): HTMLDivElement {
     'boton'
   );
 
+  // Los resultados solo existen cuando termina la partida.
+  const resultsAction = createActionParagraph(resultsLink);
+  resultsAction.dataset.accion = 'resultados';
+  resultsAction.hidden = true;
+
   const exitLink = createActionLink(
     'Salir',
     'index.html',
@@ -165,7 +171,7 @@ function createEliminatedView(player: Player): HTMLDivElement {
     eliminations,
     message,
     createActionParagraph(watchButton),
-    createActionParagraph(resultsLink),
+    resultsAction,
     createActionParagraph(exitLink)
   );
 
@@ -205,6 +211,18 @@ function createActionParagraph(link: HTMLElement): HTMLParagraphElement {
   paragraph.className = 'accion';
   paragraph.appendChild(link);
   return paragraph;
+}
+
+/**
+ * Muestra el botón de resultados cuando la partida ya terminó.
+ * @param view Contenedor de la vista del jugador.
+ * @param state Estado de la partida.
+ */
+function showResultsWhenFinished(view: HTMLDivElement, state: GameState): void {
+  const resultsAction = view.querySelector<HTMLElement>('[data-accion="resultados"]');
+  if (resultsAction) {
+    resultsAction.hidden = state.status !== 'finished';
+  }
 }
 
 /**
