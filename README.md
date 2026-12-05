@@ -1,8 +1,8 @@
 # *Battle royale 2D multijugador en línea*
 
-Juego de acción multijugador en línea, en tiempo real, con vista cenital en dos dimensiones. De 2 a 16 jugadores compiten simultáneamente en un mapa cerrado que se reduce por fases. Gana el último superviviente.
+Juego de acción multijugador en línea, en tiempo real, con vista cenital en dos dimensiones. De 2 a 8 jugadores compiten simultáneamente en un mapa cerrado que se reduce por fases. Gana el último superviviente.
 
-**Entrega 1 — Selección y aprobación del juego**
+**WAR BATTLE.IO**, proyecto del curso CI-0137 de la UCR.
 
 ---
 
@@ -24,7 +24,7 @@ Las reglas se describen con el nivel de precisión necesario para ser implementa
 |---|---|
 | **Práctica** | Un solo jugador en el mapa para probar armas, objetos y la zona. No hay ganador: la práctica termina cuando el jugador cae. |
 | **Local** | Dos jugadores en el mismo teclado, con pantalla dividida. Se aplican todas las reglas. |
-| **Online** | Próximamente (Entrega 06). En el inicio aparece deshabilitado. |
+| **Online** | Desde el inicio se crea una sala («Crear sala») o se entra con su código («Unirse»). La sala de espera muestra en vivo quién está conectado; solo el anfitrión elige el límite (2 a 8) e inicia la partida. |
 
 ### Controles
 
@@ -129,31 +129,34 @@ El jugador puede soltar el objeto de la ranura activa. El objeto queda en el pis
 
 ### 3.1 Mecánica de progreso: tiempo real
 
-El juego funciona **en tiempo real**: todos los jugadores actúan simultáneamente y de forma continua, sin alternancia de turnos.
+El juego funciona **en tiempo real**: todos los jugadores actúan a la vez y de forma continua, sin turnos.
 
-El servidor mantiene la autoridad exclusiva sobre el estado y ejecuta un bucle de simulación a **30 ticks por segundo**, en el que procesa las entradas recibidas, actualiza posiciones, avanza proyectiles, resuelve colisiones, aplica daño de zona y evalúa la condición de fin. Los clientes envían intenciones y reciben instantáneas del estado **20 veces por segundo**.
+El servidor tiene la autoridad sobre el estado. Corre un bucle de **30 ticks por segundo** en el que toma la última entrada de cada jugador, mueve jugadores y proyectiles, resuelve impactos, aplica el daño de la zona y revisa si terminó la partida. Al final de cada tick manda una foto del estado a todos los jugadores de la sala, o sea **30 fotos por segundo**.
 
-Para que los controles respondan de forma inmediata pese a la latencia de red, el cliente aplica **predicción** de su propio movimiento y **reconciliación** con las correcciones del servidor: numera cada entrada enviada, la aplica localmente sin esperar respuesta, y al recibir la corrección adopta la posición autoritativa y reaplica las entradas aún no confirmadas.
+El cliente solo manda intenciones, una vez por tick: hacia dónde moverse, usar, cambiar de ranura, soltar y recargar. Nunca manda posición, vida ni daño, y el servidor valida cada entrada antes de usarla. El cliente dibuja la última foto que recibió, sin predecir el movimiento. En la red local la latencia es baja y el control responde bien.
+
+Si un jugador pierde la conexión, su lugar se conserva. Al volver con su token recupera la partida en el mismo punto, con la misma vida e inventario.
 
 ### 3.2 Estado que debe sincronizarse
 
 | Ámbito | Información | Frecuencia de cambio |
 |---|---|---|
-| **Por jugador** | Identificador, posición (x, y), ángulo de apuntado, vida, arma equipada, munición, estado (vivo / eliminado), número de eliminaciones | Cada tick |
-| **Proyectiles** | Identificador, propietario, posición, dirección, velocidad, daño, distancia recorrida | Cada tick |
-| **Armerías** | Posición (estática), arma que proveen, disponibilidad, temporizador de reaparición | Al ser recogidas |
-| **Zona** | Centro y radio actuales, fase, tiempo restante de fase, centro y radio de la fase siguiente durante la ventana de anuncio | Por fase y por segundo |
-| **Partida** | Estado (espera / en curso / finalizada), número de supervivientes, portador de la marca del cazador, cronómetro, tabla de resultados | Según evento |
+| **Por jugador** | Identificador, nombre, posición (x, y), ángulo de apuntado, vida, inventario de 4 ranuras con munición, recarga en curso, estado (vivo / eliminado), eliminaciones, conexión | Cada tick |
+| **Proyectiles y granadas** | Posición, dirección, alcance, daño y dueño; nubes de humo activas | Cada tick |
+| **Armerías y suministros** | Posición (fija), objeto que dan, disponibilidad, tiempo para reaparecer | Al ser recogidos |
+| **Objetos en el suelo** | Posición, objeto y munición, quién lo soltó | Al soltar o recoger |
+| **Zona** | Centro y radio actuales, fase, tiempo de la fase, y la zona siguiente durante el anuncio | Por fase y cada tick |
+| **Partida** | Estado (espera / en curso / terminada), portador de la marca del cazador, cronómetro, eventos del tick y tabla de resultados | Según evento |
 
-**Restricción de escalabilidad y seguridad.** Transmitir el estado completo a 16 clientes 20 veces por segundo es inviable en ancho de banda, y además permitiría a cualquier jugador leer las posiciones de sus rivales inspeccionando el tráfico del navegador. Por ello el servidor implementa **gestión de interés**: divide el mapa en una rejilla espacial y transmite a cada cliente únicamente las entidades situadas dentro de su radio de percepción. Las entidades fuera de ese área se omiten del envío, no se marcan como ocultas.
+El servidor manda el estado completo de la sala en cada foto, menos el mapa. El mapa no cambia, así que viaja una sola vez al iniciar la partida. Con un máximo de 8 jugadores por sala, cada foto es pequeña para una red local.
 
-Las dos excepciones son deliberadas y forman parte del diseño: el portador de la marca del cazador (Regla 7) y la información de zona (Regla 8) se transmiten a todos los clientes.
+Una limitación conocida: como cada cliente recibe las posiciones de todos, alguien que revise el tráfico del navegador podría ver a un rival que está dentro del humo. El humo lo esconde solo en el dibujo.
 
 ### 3.3 Jugadores simultáneos
 
-**De 2 a 16 jugadores** en una misma partida.
+**De 2 a 8 jugadores** en una misma sala. El anfitrión elige el límite.
 
-El sistema es funcional desde 2 participantes: con menos de 4 jugadores, la duración de cada fase de zona se reduce de 90 a 45 segundos para que la partida mantenga un ritmo adecuado. El límite superior de 16 responde a la capacidad de ancho de banda del servidor y se validará mediante medición durante el desarrollo.
+El juego funciona desde 2 jugadores. Con menos de 4, cada fase de la zona dura 45 segundos en vez de 90, para que la partida no se alargue. Una partida de 8 se probó con jugadores simulados (`npm run bots`).
 
 ### 3.4 Cumplimiento del criterio de mérito sobre azar
 
@@ -161,7 +164,7 @@ El juego contiene un único elemento de aleatoriedad: **la posición inicial de 
 
 - Las armas están en posiciones fijas y conocidas por todos (Regla 6).
 - El armamento inicial es idéntico para todos los participantes (Regla 6).
-- La contracción de la zona se anuncia con antelación (Regla 8).
+- La contracción de la zona se anuncia con antelación y sus centros son siempre los mismos (Regla 8).
 - No existe aleatoriedad en el daño, la dispersión ni la resolución de impactos: el proyectil es una entidad simulada cuya trayectoria depende exclusivamente de la puntería del jugador.
 
 El resultado depende por tanto de la puntería, la elección de ruta, el conocimiento del mapa, la gestión del posicionamiento frente a la zona y la decisión sobre cuándo combatir o evitar el combate.
@@ -178,19 +181,28 @@ El resultado depende por tanto de la puntería, la elección de ruta, el conocim
 | Adrián Rodríguez | Frontend | Estructura semántica del HTML, diseño responsive y cumplimiento de validadores y linters. Lidera las entregas de HTML y CSS. |
 | Jordan Obando Brenes | Frontend | Maquetación de la pantalla de resultados. |
 
-## 5. Tecnologías previstas
+## 5. Tecnologías
 
-- **Lenguaje:** TypeScript (cliente y servidor)
-- **Servidor:** Node.js con WebSockets
-- **Cliente:** Canvas 2D en navegador
-- **Estructura:** monorepo con paquete compartido de lógica de simulación entre cliente y servidor
-- **Control de versiones e integración:** Git, GitHub, GitHub Actions
+- **Lenguaje:** TypeScript en el cliente y en el servidor.
+- **Servidor:** Node.js con Express y Socket.IO.
+- **Cliente:** Canvas 2D en el navegador, armado con Vite.
+- **Lógica compartida:** el motor del juego (`docs/src/core`) es el mismo en el cliente y en el servidor.
+- **Calidad:** pruebas con `node:test`, ESLint y Stylelint.
+- **Integración:** Git, GitHub y GitHub Actions, que publica el sitio en GitHub Pages.
 
 ---
 
 ## 6. Estado del proyecto
 
-En fase de propuesta. Pendiente de aprobación de la Entrega 1.
+El juego se puede jugar en tres modos:
+
+- **Práctica:** un jugador solo para probar las armas, los objetos y la zona.
+- **Local:** dos jugadores en el mismo teclado, con la pantalla dividida.
+- **En línea:** de 2 a 8 jugadores en salas con código. El servidor lleva la
+  partida, y los jugadores pueden reconectarse si se les cae la conexión.
+
+Los modos Práctica y Local funcionan en el sitio publicado. El modo en línea
+necesita el servidor corriendo (ver la sección 9).
 
 ---
 
@@ -207,3 +219,68 @@ A partir de la Entrega 2, cada entrega se revisa sobre la versión publicada en 
 - **URL:** https://jomosa27.github.io/proyecto-B70134-C39321-C4H757-C4I578/
 
 Ver [`CONTRIBUTING.md`](./CONTRIBUTING.md) para las convenciones de maquetado de esta entrega.
+
+---
+
+## 9. Cómo correr el juego en línea
+
+### Instalación
+
+Se necesita Node.js 22.18 o más nuevo. En la carpeta del proyecto:
+
+```bash
+npm install
+```
+
+### Levantar el servidor
+
+```bash
+npm run server
+```
+
+El servidor queda en el puerto 3000. Cada jugador abre una ventana en
+http://localhost:3000, crea una sala o se une con su código.
+
+Al arrancar, el servidor muestra las direcciones para entrar, por ejemplo:
+
+```text
+Servidor listo.
+En esta computadora: http://localhost:3000
+Desde otra computadora de la red: http://192.168.1.20:3000
+```
+
+Las otras computadoras de la misma red usan la segunda dirección.
+
+### Varias ventanas en la misma computadora
+
+Cada pestaña o ventana es un jugador distinto. Para probar solo, abra dos
+ventanas en http://localhost:3000, cree la sala en una y únase con el
+código desde la otra.
+
+### Jugadores de prueba (bots)
+
+Con el servidor corriendo y una sala creada:
+
+```bash
+npm run bots -- --code ABCDE --n 7
+```
+
+Se unen 7 bots que se mueven y disparan al azar. Sirve para probar una
+sala de 8 sin juntar a 8 personas. Para otra computadora se agrega
+`--url http://IP:3000`. Al terminar la partida muestra los resultados y si
+hubo pausas largas entre fotos del servidor.
+
+### Pruebas
+
+```bash
+npm test
+```
+
+Corre las pruebas del motor y las del servidor. Las del servidor lo
+levantan solas en un puerto libre, así que no hace falta tenerlo abierto.
+
+Antes de un PR conviene correr todo junto:
+
+```bash
+npm run check
+```

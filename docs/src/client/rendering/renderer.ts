@@ -13,7 +13,8 @@ import type {
   GameState,
   Player,
   ItemId,
-  Obstacle
+  Obstacle,
+  Point
 } from '../../core/types.ts';
 
 import {
@@ -51,6 +52,8 @@ export type ScreenLayer = (
 export interface RenderLayers {
   world: readonly WorldLayer[];
   screen: readonly ScreenLayer[];
+  /** A quién sigue la cámara. Si no se da, sigue al dueño de la vista. */
+  cameraTarget?: (state: GameState, viewer: Player) => Point;
 }
 
 /** Sin capas extra. */
@@ -112,7 +115,7 @@ function renderView(
   viewport: Viewport,
   layers: RenderLayers,
 ): void {
-  const camera = followTarget(viewer, viewport);
+  const camera = followTarget(layers.cameraTarget?.(state, viewer) ?? viewer, viewport);
   context.save();
   context.beginPath();
   context.rect(viewport.x, viewport.y, viewport.width, viewport.height);
@@ -227,6 +230,7 @@ function drawPlayer(
 
   context.translate(player.x, player.y);
   context.rotate(player.aimAngle);
+  context.globalAlpha = player.connected === false ? 0.45 : 1;
 
   // Dibujar el soldado cuando la imagen esté cargada.
   if (soldierSprite.complete && soldierSprite.naturalWidth > 0) {
@@ -248,13 +252,14 @@ function drawPlayer(
 
   // Nombre del jugador.
   context.save();
+  context.globalAlpha = player.connected === false ? 0.45 : 1;
 
   context.font = 'bold 13px sans-serif';
   context.textAlign = 'center';
   context.fillStyle = '#FFFFFF';
 
   context.fillText(
-    player.name,
+    player.connected === false ? `${player.name} (desconectado)` : player.name,
     player.x,
     player.y - PLAYER_RADIUS - 20
   );

@@ -39,6 +39,7 @@
                 <li><kbd>Espacio</kbd>: usar</li>
                 <li><kbd>Q</kbd>: cambiar de ranura</li>
                 <li><kbd>E</kbd>: soltar</li>
+                <li><kbd>R</kbd>: recargar</li>
             </ul>
 
             <h3>Jugador 2</h3>
@@ -47,6 +48,7 @@
                 <li><kbd>Enter</kbd>: usar</li>
                 <li><kbd>Shift</kbd> derecho: cambiar de ranura</li>
                 <li><kbd>-</kbd>: soltar</li>
+                <li><kbd>.</kbd>: recargar</li>
             </ul>
         </section>
 
@@ -114,10 +116,10 @@
                 <p>Todos empiezan con la pistola. Las demás armas (rifle, escopeta y cuchillo) solo se consiguen
                     en las 6 armerías del mapa, que siempre están en el mismo lugar y se ven en el minimapa. Al
                     pararte sobre una armería disponible recoges su arma automáticamente; después queda inactiva
-                    por 45 segundos.</p>
+                    lo que dura una fase de la zona (90 segundos, o 45 si juegan menos de 4).</p>
                 <p>Los botiquines y las granadas salen de 6 puntos de suministro, también fijos, que vuelven a
-                    estar disponibles a los 30 segundos. Si ya tienes esa arma, solo se te recarga la munición, y si
-                    no te queda espacio en el inventario no recoges nada.</p>
+                    estar disponibles en la mitad de ese tiempo. Si ya tienes esa arma, sus balas pasan a tu
+                    reserva, y si no te queda espacio en el inventario no recoges nada.</p>
             </details>
 
             <details class="regla">
@@ -148,8 +150,15 @@
                     <li>Granada: la lanzas hacia donde apuntas. La explosiva hace más daño cuanto más cerca del
                         centro y la de humo te esconde dentro de una nube por 8 segundos.</li>
                 </ul>
-                <p>La munición no se recarga con una tecla. La pistola trae 9 balas, el rifle 30 y la escopeta 6;
-                    cuando se acaban, solo vuelves a tener balas si recoges esa misma arma otra vez.</p>
+                <p>Cada arma tiene un cargador y balas de reserva. Con la tecla de recargar pasas balas de la
+                    reserva al cargador, y si el cargador se vacía se recarga solo. Mientras recargas no puedes
+                    disparar.</p>
+                <ul>
+                    <li>Pistola: 9 en el cargador y 18 de reserva, hasta 27.</li>
+                    <li>Rifle: 30 en el cargador y 60 de reserva, hasta 90.</li>
+                    <li>Escopeta: 6 en el cargador y 12 de reserva, hasta 18.</li>
+                </ul>
+                <p>Cuando se acaba la reserva, consigues más balas recogiendo esa misma arma otra vez.</p>
                 <p>También puedes soltar el objeto que tienes en la mano. Queda en el piso con su munición y
                     cualquier otro jugador lo puede recoger; tú no lo vuelves a tomar hasta alejarte.</p>
             </details>

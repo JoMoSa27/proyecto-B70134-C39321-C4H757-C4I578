@@ -108,6 +108,151 @@ body.pagina-lobby {
         box-shadow var(--dur) var(--ease);
 }
 
+/* Sala online: código, contador y marcas de los jugadores */
+.encabezado-lobby {
+    text-align: center;
+}
+
+.acciones-codigo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+
+.boton-copiar {
+    min-height: 44px;
+    padding: 8px 18px;
+    color: var(--text);
+    font-family: var(--font-hud);
+    font-size: 1rem;
+    background: transparent;
+    border: 2px solid var(--accents);
+    border-radius: var(--radio);
+    cursor: pointer;
+    transition:
+        color var(--dur) var(--ease),
+        background-color var(--dur) var(--ease);
+}
+
+.boton-copiar:hover,
+.boton-copiar:focus-visible {
+    color: var(--dark-background);
+    background: var(--accents);
+}
+
+.estado-copia {
+    min-width: 12ch;
+    font-family: var(--font-hud);
+}
+
+.contador-jugadores {
+    margin: 0 0 1rem;
+    font-family: var(--font-hud);
+    text-align: center;
+}
+
+.jugador-lobby-online p {
+    min-width: 10rem;
+    width: auto;
+    padding: 0 .75rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .25rem .75rem;
+    font-size: 1.1rem;
+}
+
+.marca-anfitrion {
+    color: var(--lima);
+}
+
+.marca-tu {
+    color: var(--orange);
+}
+
+.marca-desconectado {
+    color: var(--error-claro);
+}
+
+.jugador-lobby-desconectado {
+    border-style: dashed;
+}
+
+.jugador-lobby-desconectado h2 {
+    opacity: .65;
+}
+
+/* Panel del anfitrión y aviso de espera para los demás */
+.panel-anfitrion {
+    max-width: 30rem;
+    margin: 1.5rem auto;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    background: var(--dark-background);
+    border: 2px solid var(--accents);
+    border-radius: var(--radio-lg);
+}
+
+.titulo-panel-anfitrion {
+    margin: 0;
+    font-size: 1.3rem;
+}
+
+.fila-limite {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .75rem;
+    font-family: var(--font-hud);
+}
+
+.selector-limite {
+    min-height: 44px;
+    padding: 6px 12px;
+    color: var(--text);
+    font: 1rem var(--font-hud);
+    background: #222c16;
+    border: 2px solid var(--accents);
+    border-radius: var(--radio);
+}
+
+.selector-limite:focus-visible {
+    outline: 3px solid var(--orange);
+    outline-offset: 3px;
+}
+
+.boton-iniciar:disabled {
+    color: var(--text);
+    background: var(--other-text);
+    border-color: var(--other-text);
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
+.ayuda-inicio {
+    margin: 0;
+    font-size: .95rem;
+    text-align: center;
+}
+
+.ayuda-inicio:empty {
+    display: none;
+}
+
+.esperando-anfitrion {
+    margin: 1.5rem 0;
+    font-family: var(--font-hud);
+    font-size: 1.2rem;
+    text-align: center;
+}
+
 /* Adaptación a pantallas pequeñas */
 @media (width <= 600px) {
     .root{

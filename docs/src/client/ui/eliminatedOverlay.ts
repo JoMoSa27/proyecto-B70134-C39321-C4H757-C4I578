@@ -1,6 +1,9 @@
 import mascotUrl from '../../../assets/hongoArmado.png';
-import type { GameState, Player } from '../../core/types.ts';
+import type { GameMode, GameState, Player } from '../../core/types.ts';
+import { clearIdentity } from '../net/identity.ts';
+import { leaveRoom } from '../net/socket.ts';
 import { splitViewports } from '../rendering/camera.ts';
+import { getSwitchKeyName, getWatchedPlayer } from './spectator.ts';
 
 let overlayRoot: HTMLDivElement | null = null;
 const overlayViews = new Map<string, HTMLDivElement>();
@@ -59,12 +62,14 @@ export function updateEliminatedOverlay(state: GameState): void {
     let view = overlayViews.get(playerId);
 
     if (!view) {
-      view = createEliminatedView(player);
+      view = createEliminatedView(player, state.mode);
       overlayViews.set(playerId, view);
       overlayRoot?.appendChild(view);
     }
 
     updateCardContent(view, player);
+    updateWatchLabel(view, state, player);
+    showResultsWhenFinished(view, state);
 
     // Obtener la mitad que corresponde a este jugador.
     const viewport = viewports[index];
@@ -99,11 +104,12 @@ export function updateEliminatedOverlay(state: GameState): void {
 /**
  * Crea la estructura HTML de la tarjeta de eliminado.
  * @param player Jugador eliminado.
+ * @param mode Modo de la partida.
  * @returns Contenedor de la vista del jugador.
  */
-function createEliminatedView(player: Player): HTMLDivElement {
+function createEliminatedView(player: Player, mode: GameMode): HTMLDivElement {
   const view = document.createElement('div');
-  view.className = 'overlay-eliminado__vista';
+  view.className = 'overlay-eliminado-vista';
   view.dataset.playerId = String(player.id);
 
   const card = document.createElement('section');
@@ -131,11 +137,18 @@ function createEliminatedView(player: Player): HTMLDivElement {
   message.className = 'aviso';
   message.textContent = 'Ahora estás en modo espectador.';
 
-  const watchLink = createActionLink(
-    'Ver el resto de la partida',
-    'juego.html',
-    'boton boton-principal'
-  );
+  // Esconde la tarjeta para que se vea la partida.
+  const watchButton = document.createElement('button');
+  watchButton.type = 'button';
+  watchButton.className = 'boton boton-principal';
+  watchButton.textContent = 'Ver el resto de la partida';
+  watchButton.addEventListener('click', () => {
+    view.classList.add('viendo-partida');
+    watchButton.blur();
+  });
+
+  const watchLabel = document.createElement('p');
+  watchLabel.className = 'observando-jugador';
 
   const resultsLink = createActionLink(
     'Ver resultados',
@@ -143,11 +156,22 @@ function createEliminatedView(player: Player): HTMLDivElement {
     'boton'
   );
 
+  // Los resultados solo existen cuando termina la partida.
+  const resultsAction = createActionParagraph(resultsLink);
+  resultsAction.dataset.accion = 'resultados';
+  resultsAction.hidden = true;
+
   const exitLink = createActionLink(
     'Salir',
     'index.html',
     'boton boton-salir'
   );
+  if (mode === 'online') {
+    exitLink.addEventListener('click', (event) => {
+      event.preventDefault();
+      void leaveMatch();
+    });
+  }
 
   card.append(
     mascot,
@@ -155,12 +179,12 @@ function createEliminatedView(player: Player): HTMLDivElement {
     placement,
     eliminations,
     message,
-    createActionParagraph(watchLink),
-    createActionParagraph(resultsLink),
+    createActionParagraph(watchButton),
+    resultsAction,
     createActionParagraph(exitLink)
   );
 
-  view.appendChild(card);
+  view.append(card, watchLabel);
 
   updateCardContent(view, player);
 
@@ -191,11 +215,56 @@ function createActionLink(
  * @param link Enlace que se desea insertar.
  * @returns Párrafo que contiene el enlace.
  */
-function createActionParagraph(link: HTMLAnchorElement): HTMLParagraphElement {
+function createActionParagraph(link: HTMLElement): HTMLParagraphElement {
   const paragraph = document.createElement('p');
   paragraph.className = 'accion';
   paragraph.appendChild(link);
   return paragraph;
+}
+
+/**
+ * Saca al jugador de la sala y lo lleva al inicio.
+ */
+async function leaveMatch(): Promise<void> {
+  try {
+    await leaveRoom();
+  } catch {
+    // Si el servidor no responde, igual se sale.
+  }
+  clearIdentity();
+  window.location.assign('index.html');
+}
+
+/**
+ * Muestra el botón de resultados cuando la partida ya terminó.
+ * @param view Contenedor de la vista del jugador.
+ * @param state Estado de la partida.
+ */
+function showResultsWhenFinished(view: HTMLDivElement, state: GameState): void {
+  const resultsAction = view.querySelector<HTMLElement>('[data-accion="resultados"]');
+  if (resultsAction) {
+    resultsAction.hidden = state.status !== 'finished';
+  }
+}
+
+/**
+ * Dice a quién se está mirando y con qué tecla se cambia.
+ * @param view Contenedor de la vista del jugador.
+ * @param state Estado de la partida.
+ * @param player Jugador eliminado.
+ */
+function updateWatchLabel(view: HTMLDivElement, state: GameState, player: Player): void {
+  const label = view.querySelector<HTMLParagraphElement>('.observando-jugador');
+  const watched = getWatchedPlayer(state, player);
+  if (!label) {
+    return;
+  }
+  const text = watched
+    ? `Observando a: ${watched.name} (${getSwitchKeyName(player)} para cambiar)`
+    : 'No queda nadie para observar';
+  if (label.textContent !== text) {
+    label.textContent = text;
+  }
 }
 
 /**
