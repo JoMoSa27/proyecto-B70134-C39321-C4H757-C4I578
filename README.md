@@ -1,6 +1,6 @@
 # *Battle royale 2D multijugador en línea*
 
-Juego de acción multijugador en línea, en tiempo real, con vista cenital en dos dimensiones. De 2 a 16 jugadores compiten simultáneamente en un mapa cerrado que se reduce por fases. Gana el último superviviente.
+Juego de acción multijugador en línea, en tiempo real, con vista cenital en dos dimensiones. De 2 a 8 jugadores compiten simultáneamente en un mapa cerrado que se reduce por fases. Gana el último superviviente.
 
 **Entrega 1 — Selección y aprobación del juego**
 
@@ -129,31 +129,34 @@ El jugador puede soltar el objeto de la ranura activa. El objeto queda en el pis
 
 ### 3.1 Mecánica de progreso: tiempo real
 
-El juego funciona **en tiempo real**: todos los jugadores actúan simultáneamente y de forma continua, sin alternancia de turnos.
+El juego funciona **en tiempo real**: todos los jugadores actúan a la vez y de forma continua, sin turnos.
 
-El servidor mantiene la autoridad exclusiva sobre el estado y ejecuta un bucle de simulación a **30 ticks por segundo**, en el que procesa las entradas recibidas, actualiza posiciones, avanza proyectiles, resuelve colisiones, aplica daño de zona y evalúa la condición de fin. Los clientes envían intenciones y reciben instantáneas del estado **20 veces por segundo**.
+El servidor tiene la autoridad sobre el estado. Corre un bucle de **30 ticks por segundo** en el que toma la última entrada de cada jugador, mueve jugadores y proyectiles, resuelve impactos, aplica el daño de la zona y revisa si terminó la partida. Al final de cada tick manda una foto del estado a todos los jugadores de la sala, o sea **30 fotos por segundo**.
 
-Para que los controles respondan de forma inmediata pese a la latencia de red, el cliente aplica **predicción** de su propio movimiento y **reconciliación** con las correcciones del servidor: numera cada entrada enviada, la aplica localmente sin esperar respuesta, y al recibir la corrección adopta la posición autoritativa y reaplica las entradas aún no confirmadas.
+El cliente solo manda intenciones, una vez por tick: hacia dónde moverse, usar, cambiar de ranura, soltar y recargar. Nunca manda posición, vida ni daño, y el servidor valida cada entrada antes de usarla. El cliente dibuja la última foto que recibió, sin predecir el movimiento. En la red local la latencia es baja y el control responde bien.
+
+Si un jugador pierde la conexión, su lugar se conserva. Al volver con su token recupera la partida en el mismo punto, con la misma vida e inventario.
 
 ### 3.2 Estado que debe sincronizarse
 
 | Ámbito | Información | Frecuencia de cambio |
 |---|---|---|
-| **Por jugador** | Identificador, posición (x, y), ángulo de apuntado, vida, arma equipada, munición, estado (vivo / eliminado), número de eliminaciones | Cada tick |
-| **Proyectiles** | Identificador, propietario, posición, dirección, velocidad, daño, distancia recorrida | Cada tick |
-| **Armerías** | Posición (estática), arma que proveen, disponibilidad, temporizador de reaparición | Al ser recogidas |
-| **Zona** | Centro y radio actuales, fase, tiempo restante de fase, centro y radio de la fase siguiente durante la ventana de anuncio | Por fase y por segundo |
-| **Partida** | Estado (espera / en curso / finalizada), número de supervivientes, portador de la marca del cazador, cronómetro, tabla de resultados | Según evento |
+| **Por jugador** | Identificador, nombre, posición (x, y), ángulo de apuntado, vida, inventario de 4 ranuras con munición, recarga en curso, estado (vivo / eliminado), eliminaciones, conexión | Cada tick |
+| **Proyectiles y granadas** | Posición, dirección, alcance, daño y dueño; nubes de humo activas | Cada tick |
+| **Armerías y suministros** | Posición (fija), objeto que dan, disponibilidad, tiempo para reaparecer | Al ser recogidos |
+| **Objetos en el suelo** | Posición, objeto y munición, quién lo soltó | Al soltar o recoger |
+| **Zona** | Centro y radio actuales, fase, tiempo de la fase, y la zona siguiente durante el anuncio | Por fase y cada tick |
+| **Partida** | Estado (espera / en curso / terminada), portador de la marca del cazador, cronómetro, eventos del tick y tabla de resultados | Según evento |
 
-**Restricción de escalabilidad y seguridad.** Transmitir el estado completo a 16 clientes 20 veces por segundo es inviable en ancho de banda, y además permitiría a cualquier jugador leer las posiciones de sus rivales inspeccionando el tráfico del navegador. Por ello el servidor implementa **gestión de interés**: divide el mapa en una rejilla espacial y transmite a cada cliente únicamente las entidades situadas dentro de su radio de percepción. Las entidades fuera de ese área se omiten del envío, no se marcan como ocultas.
+El servidor manda el estado completo de la sala en cada foto, menos el mapa. El mapa no cambia, así que viaja una sola vez al iniciar la partida. Con un máximo de 8 jugadores por sala, cada foto es pequeña para una red local.
 
-Las dos excepciones son deliberadas y forman parte del diseño: el portador de la marca del cazador (Regla 7) y la información de zona (Regla 8) se transmiten a todos los clientes.
+Una limitación conocida: como cada cliente recibe las posiciones de todos, alguien que revise el tráfico del navegador podría ver a un rival que está dentro del humo. El humo lo esconde solo en el dibujo.
 
 ### 3.3 Jugadores simultáneos
 
-**De 2 a 16 jugadores** en una misma partida.
+**De 2 a 8 jugadores** en una misma sala. El anfitrión elige el límite.
 
-El sistema es funcional desde 2 participantes: con menos de 4 jugadores, la duración de cada fase de zona se reduce de 90 a 45 segundos para que la partida mantenga un ritmo adecuado. El límite superior de 16 responde a la capacidad de ancho de banda del servidor y se validará mediante medición durante el desarrollo.
+El juego funciona desde 2 jugadores. Con menos de 4, cada fase de la zona dura 45 segundos en vez de 90, para que la partida no se alargue. Una partida de 8 se probó con jugadores simulados (`npm run bots`).
 
 ### 3.4 Cumplimiento del criterio de mérito sobre azar
 
@@ -161,7 +164,7 @@ El juego contiene un único elemento de aleatoriedad: **la posición inicial de 
 
 - Las armas están en posiciones fijas y conocidas por todos (Regla 6).
 - El armamento inicial es idéntico para todos los participantes (Regla 6).
-- La contracción de la zona se anuncia con antelación (Regla 8).
+- La contracción de la zona se anuncia con antelación y sus centros son siempre los mismos (Regla 8).
 - No existe aleatoriedad en el daño, la dispersión ni la resolución de impactos: el proyectil es una entidad simulada cuya trayectoria depende exclusivamente de la puntería del jugador.
 
 El resultado depende por tanto de la puntería, la elección de ruta, el conocimiento del mapa, la gestión del posicionamiento frente a la zona y la decisión sobre cuándo combatir o evitar el combate.
