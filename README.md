@@ -2,7 +2,7 @@
 
 Juego de acción multijugador en línea, en tiempo real, con vista cenital en dos dimensiones. De 2 a 8 jugadores compiten simultáneamente en un mapa cerrado que se reduce por fases. Gana el último superviviente.
 
-**Entrega 1 — Selección y aprobación del juego**
+**WAR BATTLE.IO**, proyecto del curso CI-0137 de la UCR.
 
 ---
 
