@@ -1,5 +1,7 @@
 import mascotUrl from '../../../assets/hongoArmado.png';
-import type { GameState, Player } from '../../core/types.ts';
+import type { GameMode, GameState, Player } from '../../core/types.ts';
+import { clearIdentity } from '../net/identity.ts';
+import { leaveRoom } from '../net/socket.ts';
 import { splitViewports } from '../rendering/camera.ts';
 import { getSwitchKeyName, getWatchedPlayer } from './spectator.ts';
 
@@ -60,7 +62,7 @@ export function updateEliminatedOverlay(state: GameState): void {
     let view = overlayViews.get(playerId);
 
     if (!view) {
-      view = createEliminatedView(player);
+      view = createEliminatedView(player, state.mode);
       overlayViews.set(playerId, view);
       overlayRoot?.appendChild(view);
     }
@@ -102,9 +104,10 @@ export function updateEliminatedOverlay(state: GameState): void {
 /**
  * Crea la estructura HTML de la tarjeta de eliminado.
  * @param player Jugador eliminado.
+ * @param mode Modo de la partida.
  * @returns Contenedor de la vista del jugador.
  */
-function createEliminatedView(player: Player): HTMLDivElement {
+function createEliminatedView(player: Player, mode: GameMode): HTMLDivElement {
   const view = document.createElement('div');
   view.className = 'overlay-eliminado-vista';
   view.dataset.playerId = String(player.id);
@@ -163,6 +166,12 @@ function createEliminatedView(player: Player): HTMLDivElement {
     'index.html',
     'boton boton-salir'
   );
+  if (mode === 'online') {
+    exitLink.addEventListener('click', (event) => {
+      event.preventDefault();
+      void leaveMatch();
+    });
+  }
 
   card.append(
     mascot,
@@ -211,6 +220,19 @@ function createActionParagraph(link: HTMLElement): HTMLParagraphElement {
   paragraph.className = 'accion';
   paragraph.appendChild(link);
   return paragraph;
+}
+
+/**
+ * Saca al jugador de la sala y lo lleva al inicio.
+ */
+async function leaveMatch(): Promise<void> {
+  try {
+    await leaveRoom();
+  } catch {
+    // Si el servidor no responde, igual se sale.
+  }
+  clearIdentity();
+  window.location.assign('index.html');
 }
 
 /**
