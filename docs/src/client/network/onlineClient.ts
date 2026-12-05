@@ -23,7 +23,7 @@ export interface OnlineGameOptions {
   name: string;
   roomId: string | null;
   render: (state: GameState, events: readonly GameEvent[]) => void;
-  onFinished: (results: MatchResults) => void;
+  onFinished: (results: MatchResults, ownPlayerId: string | null) => void;
 }
 
 type PublicState = Omit<GameState, 'map'>;
@@ -182,7 +182,7 @@ export function startOnlineGame(options: OnlineGameOptions): void {
       draw();
     }
     unsubscribers.forEach((unsubscribe) => unsubscribe());
-    options.onFinished(results);
+    options.onFinished(results, ownPlayerId);
   }
 
   function startLoops(): void {

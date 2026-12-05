@@ -10,8 +10,9 @@ import { formatTime } from '../format.ts';
 /**
  * Muestra los resultados finales de la última partida.
  * @param results Resultados guardados de la partida, o null si no existen.
+ * @param ownPlayerId ID del jugador de esta ventana, para mostrar victoria o derrota.
  */
-export function renderResults(results: MatchResults | null): void {
+export function renderResults(results: MatchResults | null, ownPlayerId: string | null = null): void {
   const main = document.querySelector<HTMLElement>('main');
   const title = main?.querySelector<HTMLHeadingElement>('h1');
   const subtitle = main?.querySelector<HTMLHeadingElement>('h2');
@@ -27,18 +28,22 @@ export function renderResults(results: MatchResults | null): void {
     return;
   }
 
-  showMatchResults(results, title, subtitle, tbody);
+    showMatchResults(results, ownPlayerId, title, subtitle, tbody);
 }
+
+
 
 /**
  * Muestra el título y las estadísticas de la partida.
  * @param results Resultados finales.
+ * @param ownPlayerId Jugador de esta ventana en una partida online; null en los demás modos.
  * @param title Encabezado principal.
  * @param subtitle Encabezado secundario.
  * @param tbody Cuerpo de la tabla.
  */
 function showMatchResults(
   results: MatchResults,
+  ownPlayerId: string | null,
   title: HTMLHeadingElement,
   subtitle: HTMLHeadingElement,
   tbody: HTMLTableSectionElement
@@ -51,7 +56,9 @@ function showMatchResults(
       (row) => row.playerId === results.winnerId
     );
 
-    title.textContent = '¡Victoria!';
+    const lost = ownPlayerId !== null && ownPlayerId !== results.winnerId;
+
+    title.textContent = lost ? 'Derrota' : '¡Victoria!';
     subtitle.textContent = winner
       ? `${winner.name} es el último superviviente.`
       : 'La partida ha terminado.';
@@ -59,7 +66,6 @@ function showMatchResults(
     title.textContent = 'Partida terminada';
     subtitle.textContent = 'Partida de práctica finalizada.';
   }
-
   tbody.replaceChildren();
 
   results.rows.forEach((result) => {
@@ -84,6 +90,10 @@ function showTopKiller(rows: ResultRow[]): void {
   highlight.textContent = `Más eliminaciones: ${names.join(' y ')} con ${most} ${label}`;
   highlight.hidden = false;
 }
+
+
+
+
 
 /**
  * Construye una fila de la tabla con las estadísticas de un jugador.

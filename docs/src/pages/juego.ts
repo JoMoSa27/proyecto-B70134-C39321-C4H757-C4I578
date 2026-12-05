@@ -114,9 +114,10 @@ function endGame(state: GameState, sources: readonly InputSource[]): void {
 /**
  * Guarda los resultados de una partida online y pasa a resultados.html tras una pausa.
  * @param results Tabla final que envió el servidor.
+ * @param ownPlayerId Jugador de esta ventana, para mostrar victoria o derrota.
  */
-function endOnlineGame(results: MatchResults): void {
-  saveMatchResults(results);
+function endOnlineGame(results: MatchResults, ownPlayerId: string | null): void {
+  saveMatchResults(results, ownPlayerId);
   window.setTimeout(() => window.location.assign('resultados.html'), RESULTS_DELAY_MS);
 }
 

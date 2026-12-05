@@ -7,7 +7,7 @@ import type { MatchResults, ResultRow } from '../core/types.ts';
 import { onDocumentReady } from '../client/dom.ts';
 import { clearIdentity, loadIdentity } from '../client/net/identity.ts';
 import { connectAndRejoin, leaveRoom } from '../client/net/socket.ts';
-import { loadMatchResults, loadMatchSetup } from '../client/session.ts';
+import { loadMatchResults, loadMatchSetup, loadOwnPlayerId } from '../client/session.ts';
 import { addMatchScore, getTopScores } from '../client/storage.ts';
 import { renderResults } from '../client/ui/results.ts';
 import { renderTopScores } from '../client/ui/topScores.ts';
@@ -20,7 +20,7 @@ const SAVED_RESULTS_KEY = 'war-battle:marcador-guardado';
 
 onDocumentReady(() => {
   const results = loadMatchResults();
-  renderResults(results);
+  renderResults(results, loadOwnPlayerId());
   if (results) {
     saveScoresOnce(results);
   }
