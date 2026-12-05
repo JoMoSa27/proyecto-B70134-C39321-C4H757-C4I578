@@ -1,5 +1,7 @@
 import mascotUrl from '../../../assets/hongoArmado.png';
-import type { GameState, Player } from '../../core/types.ts';
+import type { GameMode, GameState, Player } from '../../core/types.ts';
+import { clearIdentity } from '../net/identity.ts';
+import { leaveRoom } from '../net/socket.ts';
 import { splitViewports } from '../rendering/camera.ts';
 import { getSwitchKeyName, getWatchedPlayer } from './spectator.ts';
 
@@ -60,13 +62,14 @@ export function updateEliminatedOverlay(state: GameState): void {
     let view = overlayViews.get(playerId);
 
     if (!view) {
-      view = createEliminatedView(player);
+      view = createEliminatedView(player, state.mode);
       overlayViews.set(playerId, view);
       overlayRoot?.appendChild(view);
     }
 
     updateCardContent(view, player);
     updateWatchLabel(view, state, player);
+    showResultsWhenFinished(view, state);
 
     // Obtener la mitad que corresponde a este jugador.
     const viewport = viewports[index];
@@ -101,9 +104,10 @@ export function updateEliminatedOverlay(state: GameState): void {
 /**
  * Crea la estructura HTML de la tarjeta de eliminado.
  * @param player Jugador eliminado.
+ * @param mode Modo de la partida.
  * @returns Contenedor de la vista del jugador.
  */
-function createEliminatedView(player: Player): HTMLDivElement {
+function createEliminatedView(player: Player, mode: GameMode): HTMLDivElement {
   const view = document.createElement('div');
   view.className = 'overlay-eliminado-vista';
   view.dataset.playerId = String(player.id);
@@ -152,11 +156,22 @@ function createEliminatedView(player: Player): HTMLDivElement {
     'boton'
   );
 
+  // Los resultados solo existen cuando termina la partida.
+  const resultsAction = createActionParagraph(resultsLink);
+  resultsAction.dataset.accion = 'resultados';
+  resultsAction.hidden = true;
+
   const exitLink = createActionLink(
     'Salir',
     'index.html',
     'boton boton-salir'
   );
+  if (mode === 'online') {
+    exitLink.addEventListener('click', (event) => {
+      event.preventDefault();
+      void leaveMatch();
+    });
+  }
 
   card.append(
     mascot,
@@ -165,7 +180,7 @@ function createEliminatedView(player: Player): HTMLDivElement {
     eliminations,
     message,
     createActionParagraph(watchButton),
-    createActionParagraph(resultsLink),
+    resultsAction,
     createActionParagraph(exitLink)
   );
 
@@ -205,6 +220,31 @@ function createActionParagraph(link: HTMLElement): HTMLParagraphElement {
   paragraph.className = 'accion';
   paragraph.appendChild(link);
   return paragraph;
+}
+
+/**
+ * Saca al jugador de la sala y lo lleva al inicio.
+ */
+async function leaveMatch(): Promise<void> {
+  try {
+    await leaveRoom();
+  } catch {
+    // Si el servidor no responde, igual se sale.
+  }
+  clearIdentity();
+  window.location.assign('index.html');
+}
+
+/**
+ * Muestra el botón de resultados cuando la partida ya terminó.
+ * @param view Contenedor de la vista del jugador.
+ * @param state Estado de la partida.
+ */
+function showResultsWhenFinished(view: HTMLDivElement, state: GameState): void {
+  const resultsAction = view.querySelector<HTMLElement>('[data-accion="resultados"]');
+  if (resultsAction) {
+    resultsAction.hidden = state.status !== 'finished';
+  }
 }
 
 /**

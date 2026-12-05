@@ -9,6 +9,7 @@
         <link rel="stylesheet" href="css/tokens.css"/>
 <link rel="stylesheet" href="css/common.css"/>
         <link rel="stylesheet" href="css/index.css"/>
+        <link rel="stylesheet" href="css/avisos.css"/>
     </head>
     <body class="pagina-inicio">
         <header class="encabezado">
@@ -44,7 +45,7 @@
                 <img src="assets/hongoArmado.png" alt="War Battle.io Logo" class="imagen-juego"/>
             </div>
 
-            <form action="lobby.html" method="get" class="formulario-inicio">
+            <form action="lobby.html" method="get" class="formulario-inicio" id="formulario-inicio">
                 <label for="nombre-usuario" class="etiqueta-nickname"> Nickname </label>
 
                 <input type="text"
@@ -53,13 +54,36 @@
                        name="nombre-usuario"
                        placeholder="Ingresa tu nickname..."
                        required="required"
-                       maxlength="10"/>
+                       minlength="1"
+                       maxlength="16"
+                       autocomplete="nickname"
+                       aria-describedby="error-nombre"/>
+                <p id="error-nombre" class="error-campo" role="alert"></p>
 
                 <fieldset class="modos-juego">
                     <legend class="etiqueta-nickname">Modo de juego</legend>
                     <button type="submit" name="modo" value="practica" class="boton-jugar">Práctica</button>
                     <button type="submit" name="modo" value="local" class="boton-jugar">Local · 2 jugadores</button>
-                    <button type="submit" name="modo" value="online" class="boton-jugar boton-online">Online</button>
+                </fieldset>
+
+                <fieldset class="modo-online">
+                    <legend class="etiqueta-nickname">Online</legend>
+                    <button type="button" id="crear-sala" class="boton-jugar boton-online">Crear sala</button>
+
+                    <label for="codigo-sala" class="etiqueta-nickname">Código</label>
+                    <div class="fila-codigo">
+                        <input type="text"
+                               id="codigo-sala"
+                               class="barra-nombre barra-codigo"
+                               placeholder="Ej.: AB12C"
+                               maxlength="8"
+                               autocomplete="off"
+                               autocapitalize="characters"
+                               spellcheck="false"
+                               aria-describedby="error-codigo"/>
+                        <button type="button" id="unirse-sala" class="boton-jugar boton-unirse">Unirse</button>
+                    </div>
+                    <p id="error-codigo" class="error-campo" role="alert"></p>
                 </fieldset>
             </form>
         </main>
@@ -75,5 +99,6 @@
                 · UCR
             </p>
         </footer>
+        <script type="module" src="src/pages/index.ts"></script>
     </body>
 </html>

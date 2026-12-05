@@ -9,6 +9,7 @@
     <link rel = "stylesheet" href="css/tokens.css"/>
     <link rel="stylesheet" href="css/common.css"/>
     <link rel = "stylesheet" href = "css/lobby.css"/>
+    <link rel="stylesheet" href="css/avisos.css"/>
   </head>
 
   <body class="pagina-lobby">
@@ -40,12 +41,17 @@
 
     <main class="lobby">
         <header class="encabezado-lobby">
-            <h1 class="codigo-lobby">Sala:AURA-7F2K</h1>
+            <h1 class="codigo-lobby">Sala</h1>
             <p>Comparte este código para invitar jugadores</p>
+            <div class="acciones-codigo" id="acciones-codigo" hidden="hidden">
+                <button type="button" id="copiar-codigo" class="boton-copiar">Copiar código</button>
+                <span id="estado-copia" class="estado-copia" role="status"></span>
+            </div>
         </header>
 
         <section class="jugadores-lobby">
             <h2 class="titulo-jugadores-lobby">Jugadores conectados</h2>
+            <p class="contador-jugadores" id="contador-jugadores" aria-live="polite" hidden="hidden"></p>
             <ul class="lista-jugadores-lobby">
                 <li class="jugador-lobby">
                     <h2><strong>Jugador_01</strong></h2>
@@ -66,31 +72,27 @@
             </ul>
         </section>
 
-        <p class="timer">La partida inicia automáticamente al llenarse la sala o tras 60s</p>
+        <p class="timer"></p>
 
-        <section class="controles-online" id="controles-online" hidden>
-            <h2>Multijugador online</h2>
-
-            <button type="button" id="crear-sala">
-                Crear sala
-            </button>
-
-            <div>
-                <label for="codigo-sala">Código de sala</label>
-                <input
-                    type="text"
-                    id="codigo-sala"
-                    placeholder="Ejemplo: AURA-7F2K"
-                    maxlength="20"
-                >
-
-                <button type="button" id="unirse-sala">
-                    Unirse a sala
-                </button>
+        <section class="panel-anfitrion" id="panel-anfitrion" aria-labelledby="titulo-panel-anfitrion" hidden="hidden">
+            <h2 class="titulo-panel-anfitrion" id="titulo-panel-anfitrion">Panel del anfitrión</h2>
+            <div class="fila-limite">
+                <label for="limite-jugadores">Límite de jugadores</label>
+                <select id="limite-jugadores" class="selector-limite">
+                    <option value="2">2 jugadores</option>
+                    <option value="3">3 jugadores</option>
+                    <option value="4">4 jugadores</option>
+                    <option value="5">5 jugadores</option>
+                    <option value="6">6 jugadores</option>
+                    <option value="7">7 jugadores</option>
+                    <option value="8">8 jugadores</option>
+                </select>
             </div>
-
-            <p id="estado-conexion"></p>
+            <button type="button" id="iniciar-partida" class="lobby-boton-listo boton-iniciar" disabled="disabled">Iniciar partida</button>
+            <p class="ayuda-inicio" id="ayuda-inicio"></p>
         </section>
+
+        <p class="esperando-anfitrion" id="esperando-anfitrion" hidden="hidden">Esperando al anfitrión…</p>
 
         <nav class="botones-lobby">
             <a href="juego.html" class="lobby-boton-listo">Listo</a>

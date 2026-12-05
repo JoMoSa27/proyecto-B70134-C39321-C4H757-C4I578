@@ -144,7 +144,7 @@ body.pagina-inicio {
     margin-top: 0;
 }
 
-/* El modo en línea llega en la Entrega 06: se ve, pero no se puede usar */
+/* Botones deshabilitados, por ejemplo mientras se espera al servidor */
 .boton-jugar:disabled {
     color: var(--text);
     background: var(--other-text);
@@ -157,6 +157,56 @@ body.pagina-inicio {
 .boton-jugar:focus-visible {
     outline: 3px solid var(--text);
     outline-offset: 4px;
+}
+
+/* Modo online: crear sala o unirse con un código */
+.modo-online {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.modo-online .boton-jugar {
+    margin-top: 0;
+}
+
+.fila-codigo {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+}
+
+.barra-codigo {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--font-hud);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+.boton-unirse {
+    flex: 0 0 auto;
+    min-width: 110px;
+    padding-inline: 16px;
+}
+
+/* Error bajo un campo: oculto mientras está vacío */
+.error-campo {
+    margin: 0;
+    color: var(--error-claro);
+    font-size: .95rem;
+    text-align: left;
+}
+
+.error-campo:empty {
+    display: none;
+}
+
+.barra-nombre[aria-invalid="true"] {
+    border-color: var(--error-claro);
 }
 
 /* Adaptación a pantallas pequeñas */

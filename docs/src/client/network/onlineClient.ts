@@ -17,6 +17,7 @@ import {
   startMatch,
 } from '../net/socket.ts';
 import { loadIdentity } from '../net/identity.ts';
+import { watchConnection } from '../ui/alerts.ts';
 
 /** Opciones para mostrar una partida online. */
 export interface OnlineGameOptions {
@@ -43,6 +44,8 @@ export function startOnlineGame(options: OnlineGameOptions): void {
     onDisconnect(() => showConnectionStatus(overlay, 'Reconectando…')),
     onConnectError(() => showConnectionStatus(overlay, 'Reconectando…')),
     onError((error) => handleServerError(error)),
+    // Aviso accesible con «Reintentar» si el servidor deja de responder.
+    watchConnection(),
   ];
 
   panel.startButton.addEventListener('click', () => {

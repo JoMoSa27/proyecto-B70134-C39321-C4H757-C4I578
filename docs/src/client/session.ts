@@ -145,3 +145,32 @@ export function loadOnlineRoom(): string | null {
   const saved = readJson<{ roomId: string | null }>(ONLINE_KEY);
   return typeof saved?.roomId === 'string' ? saved.roomId : null;
 }
+
+const NOTICE_KEY = 'war-battle:aviso-pendiente';
+
+/**
+ * Deja un aviso para mostrarlo en la próxima página que se abra en esta
+ * pestaña, por ejemplo en el inicio después de que la sala desaparece.
+ * @param message Texto del aviso.
+ */
+export function queueNotice(message: string): void {
+  try {
+    sessionStorage.setItem(NOTICE_KEY, message);
+  } catch {
+    // Sin almacenamiento el aviso se pierde, pero la navegación sigue.
+  }
+}
+
+/**
+ * Lee y borra el aviso pendiente, para que se muestre una sola vez.
+ * @returns El aviso pendiente, o null si no hay.
+ */
+export function takeNotice(): string | null {
+  try {
+    const message = sessionStorage.getItem(NOTICE_KEY);
+    sessionStorage.removeItem(NOTICE_KEY);
+    return message;
+  } catch {
+    return null;
+  }
+}
