@@ -24,7 +24,7 @@ Las reglas se describen con el nivel de precisión necesario para ser implementa
 |---|---|
 | **Práctica** | Un solo jugador en el mapa para probar armas, objetos y la zona. No hay ganador: la práctica termina cuando el jugador cae. |
 | **Local** | Dos jugadores en el mismo teclado, con pantalla dividida. Se aplican todas las reglas. |
-| **Online** | Próximamente (Entrega 06). En el inicio aparece deshabilitado. |
+| **Online** | Desde el inicio se crea una sala («Crear sala») o se entra con su código («Unirse»). La sala de espera muestra en vivo quién está conectado; solo el anfitrión elige el límite (2 a 8) e inicia la partida. |
 
 ### Controles
 

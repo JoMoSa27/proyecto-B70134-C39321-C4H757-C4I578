@@ -12,6 +12,7 @@ import type {
 } from '../../../../server/protocol.ts';
 import { SOCKET_EVENTS } from '../../../../server/protocol.ts';
 import type { PlayerInput } from '../../core/types.ts';
+import { queueNotice } from '../session.ts';
 import { clearIdentity, loadIdentity, saveIdentity } from './identity.ts';
 
 /** Socket compartido por todas las páginas del cliente. */
@@ -87,6 +88,9 @@ export async function rejoin(): Promise<RoomResponse> {
     storeRoomResponse(response, identity.code);
   } else if (response.error?.code === 'UNAUTHORIZED' || response.error?.code === 'ROOM_NOT_FOUND') {
     clearIdentity();
+    queueNotice(response.error.code === 'ROOM_NOT_FOUND'
+      ? 'La sala ya no existe. Crea una nueva o únete con otro código.'
+      : 'Ya no tienes un lugar en esa sala. Crea una nueva o únete de nuevo.');
     window.location.assign('index.html');
   }
   return response;

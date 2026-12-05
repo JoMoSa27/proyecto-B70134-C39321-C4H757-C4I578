@@ -1,0 +1,92 @@
+/* Avisos accesibles (role="alert"): errores del servidor, conexión perdida y avisos entre páginas */
+
+.avisos {
+  position: fixed;
+  inset: 16px 16px auto;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.aviso {
+  width: min(100%, 560px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  color: var(--text);
+  font-family: var(--font-body);
+  background: var(--dark-background);
+  border: 2px solid var(--orange);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-2);
+  pointer-events: auto;
+}
+
+.aviso-texto {
+  flex: 1;
+  margin: 0;
+}
+
+.aviso-accion,
+.aviso-cerrar {
+  min-height: 40px;
+  font-family: var(--font-hud);
+  cursor: pointer;
+}
+
+.aviso-accion {
+  padding: 8px 16px;
+  color: var(--dark-background);
+  font-size: 1rem;
+  background: var(--orange);
+  border: 2px solid #ffad63;
+  border-radius: var(--radio);
+}
+
+.aviso-cerrar {
+  min-width: 40px;
+  padding: 0;
+  color: var(--text);
+  font-size: 1.4rem;
+  line-height: 1;
+  background: transparent;
+  border: 2px solid var(--accents);
+  border-radius: var(--radio);
+}
+
+.aviso-accion:hover {
+  background: #ff9140;
+}
+
+.aviso-cerrar:hover {
+  color: var(--dark-background);
+  background: var(--accents);
+}
+
+.aviso-accion:focus-visible,
+.aviso-cerrar:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+
+/* Mientras se reintenta, el botón queda deshabilitado */
+.aviso-accion:disabled {
+  color: var(--text);
+  background: var(--other-text);
+  border-color: var(--other-text);
+  cursor: wait;
+}
+
+@media (width <= 600px) {
+  .avisos {
+    inset: 8px 8px auto;
+  }
+
+  .aviso {
+    flex-wrap: wrap;
+  }
+}
