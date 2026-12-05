@@ -274,6 +274,35 @@ body.pagina-juego {
   overflow-y: auto;
 }
 
+.overlay-eliminado-vista button.boton {
+  font-size: inherit;
+  cursor: pointer;
+}
+
+/* Al ver la partida se quita la tarjeta y queda solo el aviso arriba */
+.overlay-eliminado-vista.viendo-partida {
+  place-items: start center;
+  overflow: hidden;
+  background: none;
+  pointer-events: none;
+}
+
+.overlay-eliminado-vista .observando-jugador,
+.viendo-partida .tarjeta-eliminado {
+  display: none;
+}
+
+.viendo-partida .observando-jugador {
+  display: block;
+  margin: 0;
+  padding: 8px 16px;
+  font-family: var(--font-hud);
+  color: var(--text);
+  background: var(--panel);
+  border: 2px solid var(--accents);
+  border-radius: var(--radio);
+}
+
 @keyframes damage-flash {
   0% {
     background-color: rgb(255 0 0 / 35%);

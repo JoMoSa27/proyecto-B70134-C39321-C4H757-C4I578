@@ -121,7 +121,8 @@ export function startOnlineGame(options: OnlineGameOptions): void {
   }
 
   function receiveState(message: GameStateMessage): void {
-    if (!state || !map) {
+    // Si la misma foto llega dos veces, la segunda se ignora.
+    if (!state || !map || message.state.tick <= state.tick) {
       return;
     }
     applySnapshot(message.state, message.connected);

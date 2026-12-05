@@ -207,3 +207,66 @@ A partir de la Entrega 2, cada entrega se revisa sobre la versión publicada en 
 - **URL:** https://jomosa27.github.io/proyecto-B70134-C39321-C4H757-C4I578/
 
 Ver [`CONTRIBUTING.md`](./CONTRIBUTING.md) para las convenciones de maquetado de esta entrega.
+
+---
+
+## 9. Cómo correr el juego en línea
+
+### Instalación
+
+Se necesita Node.js 22.18 o más nuevo. En la carpeta del proyecto:
+
+```bash
+npm install
+```
+
+### Levantar el servidor
+
+```bash
+npm run server
+```
+
+El servidor queda en el puerto 3000. Cada jugador abre una ventana en
+http://localhost:3000, crea una sala o se une con su código.
+
+Para jugar desde otras computadoras de la misma red, se usa la IP de la
+computadora que tiene el servidor, por ejemplo http://192.168.1.20:3000.
+Para ver la IP:
+
+- macOS: `ipconfig getifaddr en0`
+- Windows: `ipconfig` (la línea "Dirección IPv4")
+- Linux: `hostname -I`
+
+### Varias ventanas en la misma computadora
+
+Cada pestaña o ventana es un jugador distinto. Para probar solo, abra dos
+ventanas en http://localhost:3000, cree la sala en una y únase con el
+código desde la otra.
+
+### Jugadores de prueba (bots)
+
+Con el servidor corriendo y una sala creada:
+
+```bash
+npm run bots -- --code ABCDE --n 7
+```
+
+Se unen 7 bots que se mueven y disparan al azar. Sirve para probar una
+sala de 8 sin juntar a 8 personas. Para otra computadora se agrega
+`--url http://IP:3000`. Al terminar la partida muestra los resultados y si
+hubo pausas largas entre fotos del servidor.
+
+### Pruebas
+
+```bash
+npm test
+```
+
+Corre las pruebas del motor y las del servidor. Las del servidor lo
+levantan solas en un puerto libre, así que no hace falta tenerlo abierto.
+
+Antes de un PR conviene correr todo junto:
+
+```bash
+npm run check
+```

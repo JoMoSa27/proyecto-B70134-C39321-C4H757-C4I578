@@ -65,6 +65,24 @@ function showMatchResults(
   results.rows.forEach((result) => {
     tbody.appendChild(createResultRow(result));
   });
+
+  showTopKiller(results.rows);
+}
+
+/**
+ * Destaca a quien hizo más eliminaciones. Si hubo empate, salen todos.
+ * @param rows Filas de la tabla final.
+ */
+function showTopKiller(rows: ResultRow[]): void {
+  const highlight = document.querySelector<HTMLParagraphElement>('.mas-eliminaciones');
+  const most = Math.max(0, ...rows.map((row) => row.eliminations));
+  if (!highlight || most === 0) {
+    return;
+  }
+  const names = rows.filter((row) => row.eliminations === most).map((row) => row.name);
+  const label = most === 1 ? 'eliminación' : 'eliminaciones';
+  highlight.textContent = `Más eliminaciones: ${names.join(' y ')} con ${most} ${label}`;
+  highlight.hidden = false;
 }
 
 /**

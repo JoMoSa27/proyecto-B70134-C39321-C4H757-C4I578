@@ -1,6 +1,7 @@
 import mascotUrl from '../../../assets/hongoArmado.png';
 import type { GameState, Player } from '../../core/types.ts';
 import { splitViewports } from '../rendering/camera.ts';
+import { getSwitchKeyName, getWatchedPlayer } from './spectator.ts';
 
 let overlayRoot: HTMLDivElement | null = null;
 const overlayViews = new Map<string, HTMLDivElement>();
@@ -65,6 +66,7 @@ export function updateEliminatedOverlay(state: GameState): void {
     }
 
     updateCardContent(view, player);
+    updateWatchLabel(view, state, player);
 
     // Obtener la mitad que corresponde a este jugador.
     const viewport = viewports[index];
@@ -103,7 +105,7 @@ export function updateEliminatedOverlay(state: GameState): void {
  */
 function createEliminatedView(player: Player): HTMLDivElement {
   const view = document.createElement('div');
-  view.className = 'overlay-eliminado__vista';
+  view.className = 'overlay-eliminado-vista';
   view.dataset.playerId = String(player.id);
 
   const card = document.createElement('section');
@@ -131,11 +133,18 @@ function createEliminatedView(player: Player): HTMLDivElement {
   message.className = 'aviso';
   message.textContent = 'Ahora estás en modo espectador.';
 
-  const watchLink = createActionLink(
-    'Ver el resto de la partida',
-    'juego.html',
-    'boton boton-principal'
-  );
+  // Esconde la tarjeta para que se vea la partida.
+  const watchButton = document.createElement('button');
+  watchButton.type = 'button';
+  watchButton.className = 'boton boton-principal';
+  watchButton.textContent = 'Ver el resto de la partida';
+  watchButton.addEventListener('click', () => {
+    view.classList.add('viendo-partida');
+    watchButton.blur();
+  });
+
+  const watchLabel = document.createElement('p');
+  watchLabel.className = 'observando-jugador';
 
   const resultsLink = createActionLink(
     'Ver resultados',
@@ -155,12 +164,12 @@ function createEliminatedView(player: Player): HTMLDivElement {
     placement,
     eliminations,
     message,
-    createActionParagraph(watchLink),
+    createActionParagraph(watchButton),
     createActionParagraph(resultsLink),
     createActionParagraph(exitLink)
   );
 
-  view.appendChild(card);
+  view.append(card, watchLabel);
 
   updateCardContent(view, player);
 
@@ -191,11 +200,31 @@ function createActionLink(
  * @param link Enlace que se desea insertar.
  * @returns Párrafo que contiene el enlace.
  */
-function createActionParagraph(link: HTMLAnchorElement): HTMLParagraphElement {
+function createActionParagraph(link: HTMLElement): HTMLParagraphElement {
   const paragraph = document.createElement('p');
   paragraph.className = 'accion';
   paragraph.appendChild(link);
   return paragraph;
+}
+
+/**
+ * Dice a quién se está mirando y con qué tecla se cambia.
+ * @param view Contenedor de la vista del jugador.
+ * @param state Estado de la partida.
+ * @param player Jugador eliminado.
+ */
+function updateWatchLabel(view: HTMLDivElement, state: GameState, player: Player): void {
+  const label = view.querySelector<HTMLParagraphElement>('.observando-jugador');
+  const watched = getWatchedPlayer(state, player);
+  if (!label) {
+    return;
+  }
+  const text = watched
+    ? `Observando a: ${watched.name} (${getSwitchKeyName(player)} para cambiar)`
+    : 'No queda nadie para observar';
+  if (label.textContent !== text) {
+    label.textContent = text;
+  }
 }
 
 /**
